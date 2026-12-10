@@ -1,0 +1,31 @@
+{
+  "name": "artex-web3",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "External, evidence-oriented Web3 capability pack for ARTEX: lazy MCP modules, skills, configuration and reversible integration.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "artex-web3": "./bin/artex-web3.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "test:gateway": "node --test gateway/test/gateway.test.mjs",
+    "test:installer": "node --test test/installer/installer.test.mjs",
+    "test:config": "node --test test/config/config.test.mjs test/config/browser.test.mjs",
+    "check": "node scripts/check-repository.mjs",
+    "catalog": "node bin/artex-web3.mjs catalog"
+  },
+  "keywords": [
+    "artex",
+    "web3",
+    "mcp",
+    "solidity",
+    "evidence"
+  ],
+  "dependencies": {},
+  "devDependencies": {}
+}

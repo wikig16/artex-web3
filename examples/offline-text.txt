@@ -1,0 +1,5 @@
+Synthetic documentation fixture only.
+Website candidate: https://example.org/app
+EVM address candidate: 0x1111111111111111111111111111111111111111
+Configuration candidates: chainId: 1; chainId: 0x38
+These strings are not verified deployments, assets, authorization or audit findings.

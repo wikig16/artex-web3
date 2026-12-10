@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "name": "artex-web3",
+  "version": "0.1.0",
+  "kind": "external-mcp-capability-pack",
+  "status": "source-extraction-preview",
+  "license": "AGPL-3.0-only",
+  "host": {
+    "name": "ARTEX",
+    "referenceCommit": "6479ed70f339057118e32b93df238850eed658b7",
+    "integration": "management-api",
+    "nativePluginLoaderRequired": false,
+    "hostWidePolicyImplemented": false
+  },
+  "runtime": {
+    "node": "24.x or 26.x",
+    "nativeOptionalBackends": "linux",
+    "virtualizationRequired": false
+  },
+  "entrypoints": {
+    "configure": "bin/artex-web3.mjs",
+    "gateway": "gateway/src/cli.mjs",
+    "installer": "integrations/artex/install.mjs"
+  },
+  "resources": {
+    "mcpName": "web3_lazy",
+    "targetAgentKeys": [
+      "worker",
+      "pentest"
+    ],
+    "skills": [
+      "web3-url-workflow",
+      "web3-evidence-audit",
+      "web3-economic-review"
+    ]
+  },
+  "invariants": {
+    "modelProfilesUnchanged": true,
+    "originalRolePromptsUnchanged": true,
+    "globalPathUnchanged": true,
+    "automaticTransactionSigning": false,
+    "automaticTransactionBroadcast": false,
+    "automaticLiveInstallation": false
+  },
+  "catalog": {
+    "logicalModules": 20,
+    "maximumAllowlistedBackendTools": 64,
+    "topLevelGatewayTools": [
+      "catalog",
+      "describe",
+      "execute"
+    ],
+    "actualAvailability": "Intersection of selected modules, installed prerequisites, registry allowlist and backend tools/list."
+  },
+  "boundaries": [
+    "Gateway policy does not cover host Bash, shell, other MCPs or direct network paths.",
+    "No verified historical fork, global chain coverage, full market/MEV simulation or automatic durable evidence store.",
+    "Configuration metadata and Skills are not host-wide authorization.",
+    "This repository does not include ARTEX/Norma generic session/cache patches."
+  ]
+}
