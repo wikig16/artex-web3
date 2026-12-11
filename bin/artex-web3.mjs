@@ -8,8 +8,8 @@ import {ConfigError,fail} from '../lib/validation.mjs';
 export async function main(argv=process.argv.slice(2),io={stdout:process.stdout,stderr:process.stderr}){
   try{
     const [command,...tokens]=argv;
-    if(command==='--help'||command==='help'||!command){io.stdout.write('Usage: node bin/artex-web3.mjs catalog | configure --config FILE --out DIR | doctor --registry FILE\n');return 0;}
-    const accepted=command==='configure'?['--config','--out','--force']:command==='doctor'?['--registry']:command==='catalog'?[]:null;
+    if(command==='--help'||command==='help'||!command){io.stdout.write('Usage: node bin/artex-web3.mjs catalog | configure --config FILE --out DIR | doctor --registry FILE [--addon-manifest FILE]\n');return 0;}
+    const accepted=command==='configure'?['--config','--out','--force']:command==='doctor'?['--registry','--addon-manifest']:command==='catalog'?[]:null;
     if(!accepted)fail('USAGE','Unknown command.');
     const args={};
     for(let i=0;i<tokens.length;i++){const key=tokens[i];if(!accepted.includes(key)||Object.hasOwn(args,key))fail('USAGE','Unknown or duplicate option.');if(key==='--force'){args[key]=true;continue;}if(!tokens[i+1]||tokens[i+1].startsWith('--'))fail('USAGE','Option requires a value.');args[key]=tokens[++i];}
@@ -21,7 +21,7 @@ export async function main(argv=process.argv.slice(2),io={stdout:process.stdout,
       result=await configure(await loadConfig(args['--config']),args['--out']);
     }else{
       if(!args['--registry'])fail('USAGE','doctor requires --registry FILE.');
-      result=await doctor(args['--registry']);
+      result=await doctor(args['--registry'],args['--addon-manifest']?{addonManifestFile:args['--addon-manifest']}:{});
     }
     io.stdout.write(JSON.stringify(result,null,2)+'\n');return result.ok===false?1:0;
   }catch(error){const safe=error instanceof ConfigError?{code:error.code,message:error.message}:{code:'INTERNAL_ERROR',message:'Operation failed; no environment values were printed.'};io.stderr.write(JSON.stringify({ok:false,error:safe})+'\n');return 1;}

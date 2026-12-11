@@ -1,8 +1,8 @@
-# Host fixes are not the Web3 plugin / 宿主修复不属于 Web3 插件
+# Host fixes and addon ownership / 宿主修复与附属包边界
 
-The capability pack does not ship or replace an ARTEX executable, rewrite its model profile, patch its database, or apply the earlier session/cache fixes. The default integration uses existing MCP and Skill management endpoints.
+The v0.2.0 capability addon does not ship or replace an ARTEX executable, rewrite its model profile, patch its database or automatically apply earlier session/cache fixes. The default integration uses existing MCP and Skill management endpoints, binding seven advisory methods and one lazy gateway to Worker/Pentest while preserving model inheritance.
 
-本仓库不替换 ARTEX 可执行文件，不改模型配置、数据库或原角色提示词，也不自动应用此前的宿主修复。默认接入依赖现有 MCP 与 Skill 管理接口。
+本仓库不替换 ARTEX 可执行文件，不改模型配置、数据库或原角色提示词，也不自动应用此前的宿主修复。默认接入依赖现有 MCP 与 Skill 管理接口，向 Worker/Pentest 增量绑定七项方法和一个 gateway；模型继续继承宿主策略。
 
 | Concern / 项目 | Ownership / 应归属 | Integration implication / 接入边界 |
 |---|---|---|
@@ -19,6 +19,10 @@ The capability pack does not ship or replace an ARTEX executable, rewrite its mo
 - Effective Norma dependency in that deployment: https://github.com/BaaRai/Norma/tree/v0.4.13
 - The inspected deployment used local host compatibility patches. That is not an official upstream release or proof of all future host versions.
 - This repository's management integration must be validated against the actual API contract, including masked MCP environment values and ongoing-run lifecycle. See [ARTEX installation](INSTALL-ARTEX.md) and [host compatibility](HOST-COMPATIBILITY.md).
+
+The generated gateway uses public `--registry <absolute-path>` args with explicit `env: {}` so compatible management APIs can verify exact reuse and owned deletion. This is an addon installer change, not a host env-mask patch. Legacy nonempty/masked env remains a manual migration conflict. Upgrade is receipt-owned only, rejects current-state drift and preserves reused/foreign resources and models.
+
+Source bundle installation is same-host placement: configure, doctor and reviewed plan/apply run where ARTEX resolves those Node/script/registry paths. Packaging does not upload files to an arbitrary API host or install Python/Go/Java/tool/browser binaries. See the [implementation ledger](<IMPLEMENTATION-STATUS.md>) for the exact release claims; mock tests do not establish a real host deployment.
 
 ## Required mode caveat / required 模式注意
 

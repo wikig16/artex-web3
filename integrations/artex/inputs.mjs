@@ -1,16 +1,15 @@
 import { readFile, readdir, lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check, hash, fileHash, regular, sorted, same, InstallError } from './common.mjs';
+import { check, hash, fileHash, regular, same, InstallError } from './common.mjs';
 import { apiURL } from './api.mjs';
 import { validateRegistry } from '../../gateway/src/registry.mjs';
 
-export const SKILL_NAMES = Object.freeze(['web3-url-workflow', 'web3-evidence-audit', 'web3-economic-review']);
-export const TARGET_KEYS = Object.freeze(['worker', 'pentest']);
-export const GATEWAY_NAME = 'web3_lazy';
 export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const INSTALLER_ROOT = fileURLToPath(new URL('./', import.meta.url));
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 6 * 1024 * 1024;
+const validName = value => typeof value === 'string' && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 
 function scalar(text) {
   text = text.trim();
@@ -19,7 +18,7 @@ function scalar(text) {
   check(!/[\r\n]/.test(text) && !/^[!&*|>]/.test(text), 'SKILL_SCALAR_UNSUPPORTED');
   return text;
 }
-export function parseSkill(content, name) {
+export function parseSkill(content, name, mcpName) {
   const text = content.replace(/\r\n/g, '\n');
   const match = /^---\n([\s\S]*?)\n---\n([\s\S]+)$/.exec(text);
   check(match, 'SKILL_FRONTMATTER_INVALID');
@@ -32,11 +31,11 @@ export function parseSkill(content, name) {
   }
   const parsedName = scalar(meta.name || '');
   const description = scalar(meta.description || '');
-  check(parsedName === name && typeof description === 'string' && description.trim(), 'SKILL_METADATA_INVALID');
+  check(parsedName === name && typeof description === 'string' && description.trim() && match[2].trim(), 'SKILL_METADATA_INVALID');
   let mcps = (meta.mcps || '').trim();
-  if (mcps.startsWith('[')) mcps = mcps.slice(1, -1);
+  if (mcps.startsWith('[')) { check(mcps.endsWith(']'), 'SKILL_SCALAR_INVALID'); mcps = mcps.slice(1, -1); }
   const names = mcps.split(',').map(scalar).filter(Boolean);
-  check(same(names, [GATEWAY_NAME]), 'SKILL_MCP_MUST_BE_WEB3_LAZY');
+  check(same(names, [mcpName]), 'SKILL_MCP_MANIFEST_MISMATCH');
   return { name, description, mcps: names, license: scalar(meta.license || ''), compatibility: scalar(meta.compatibility || ''), instructions: match[2] };
 }
 export function scaffoldSkill(payload) {
@@ -53,10 +52,45 @@ export function validSkillPath(value) {
 }
 export function skillDigest(files) { return hash(files.map(file => ({ path: file.path, digest: file.digest })).sort((a, b) => a.path.localeCompare(b.path, 'en'))); }
 
-async function localSkill(root, name) {
-  const dir = path.join(root, 'skills', name);
+export async function loadCapabilityManifest(root = REPO_ROOT) {
+  const manifestPath = path.join(root, 'manifest.json');
+  const st = await regular(manifestPath);
+  check(st.size <= 1024 * 1024, 'MANIFEST_TOO_LARGE');
+  const raw = await readFile(manifestPath);
+  let manifest;
+  try { manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)); }
+  catch { throw new InstallError('MANIFEST_INVALID_JSON'); }
+  const resources = manifest.resources;
+  check(manifest.schemaVersion === 1 && resources && typeof resources.mcpName === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(resources.mcpName), 'MANIFEST_RESOURCES_INVALID');
+  check(Array.isArray(resources.targetAgentKeys) && resources.targetAgentKeys.length > 0 && resources.targetAgentKeys.length <= 2 && resources.targetAgentKeys.every(key => ['worker', 'pentest'].includes(key)) && new Set(resources.targetAgentKeys).size === resources.targetAgentKeys.length, 'MANIFEST_TARGETS_INVALID');
+  check(Array.isArray(resources.skills) && resources.skills.length > 0 && resources.skills.length <= 32, 'MANIFEST_SKILLS_INVALID');
+  const skills = resources.skills.map(value => {
+    const descriptor = typeof value === 'string' ? { name: value, path: 'skills/' + value } : value;
+    check(descriptor && validName(descriptor.name) && typeof descriptor.path === 'string', 'MANIFEST_SKILL_DESCRIPTOR_INVALID');
+    validSkillPath(descriptor.path);
+    check(descriptor.path.startsWith('skills/'), 'MANIFEST_SKILL_PATH_OUTSIDE_SKILLS');
+    return { name: descriptor.name, path: descriptor.path };
+  });
+  check(new Set(skills.map(skill => skill.name)).size === skills.length && new Set(skills.map(skill => skill.path.toLowerCase())).size === skills.length, 'MANIFEST_SKILL_DUPLICATE');
+  return { digest: hash(raw), mcpName: resources.mcpName, targets: [...resources.targetAgentKeys], skills };
+}
+function selectSkills(manifest, profile) {
+  const value = profile === undefined ? 'all' : profile;
+  check(typeof value === 'string' && value.length <= 2048, 'PROFILE_INVALID');
+  if (value === 'all') return { profile: 'all', skills: manifest.skills };
+  const names = value.split(',');
+  check(names.length > 0 && names.every(validName) && new Set(names).size === names.length && names.every(name => manifest.skills.some(skill => skill.name === name)), 'PROFILE_UNKNOWN_DUPLICATE_OR_INVALID');
+  const selected = manifest.skills.filter(skill => names.includes(skill.name));
+  return { profile: selected.map(skill => skill.name).join(','), skills: selected };
+}
+async function localSkill(root, descriptor, mcpName) {
+  const { name } = descriptor;
+  const dir = path.join(root, ...descriptor.path.split('/'));
   const dirStat = await lstat(dir);
   check(dirStat.isDirectory() && !dirStat.isSymbolicLink(), 'SKILL_DIRECTORY_INVALID');
+  const rootActual = await realpath(root); const actual = await realpath(dir);
+  const relative = path.relative(rootActual, actual);
+  check(relative && !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep) && actual === path.join(rootActual, ...descriptor.path.split('/')), 'SKILL_PARENT_SYMLINK_OR_OUTSIDE_ROOT');
   const files = []; let bytes = 0;
   async function walk(at, prefix = '') {
     const entries = await readdir(at, { withFileTypes: true });
@@ -70,7 +104,9 @@ async function localSkill(root, name) {
         const st = await regular(absolute);
         check(st.size <= MAX_FILE_BYTES && (bytes += st.size) <= MAX_TOTAL_BYTES && files.length < 64, 'SKILL_CONTENT_LIMIT');
         const raw = await readFile(absolute);
-        const content = new TextDecoder('utf-8', { fatal: true }).decode(raw);
+        let content;
+        try { content = new TextDecoder('utf-8', { fatal: true }).decode(raw); }
+        catch { throw new InstallError('SKILL_UTF8_REQUIRED'); }
         check(!content.includes('\u0000'), 'SKILL_BINARY_UNSUPPORTED');
         files.push({ path: rel, digest: hash(raw), content });
       }
@@ -79,7 +115,42 @@ async function localSkill(root, name) {
   await walk(dir);
   const main = files.find(file => file.path === 'SKILL.md');
   check(main, 'SKILL_MD_MISSING');
-  return { name, payload: parseSkill(main.content, name), files, digest: skillDigest(files) };
+  return { name, payload: parseSkill(main.content, name, mcpName), files, digest: skillDigest(files) };
+}
+async function sourceDigests(directory) {
+  const names = (await readdir(directory)).filter(name => name.endsWith('.mjs')).sort();
+  const result = [];
+  for (const name of names) { const file = path.join(directory, name); await regular(file); result.push({ name, digest: await fileHash(file) }); }
+  return result;
+}
+// Hash only bounded source roots, never user data, dependency trees or secrets.
+// Artifact checksums are an additional binding when present; module source is
+// independently hashed so editing a checkout cannot reuse its old plan.
+async function packageSourceDigests(root) {
+  const result = []; let total = 0;
+  const excluded = new Set(['node_modules', '.git', '.venv', 'venv', '__pycache__', 'coverage', 'dist', 'build']);
+  async function walk(directory, prefix, depth) {
+    check(depth <= 12, 'PACKAGE_SOURCE_DEPTH_LIMIT');
+    let entries;
+    try { entries = await readdir(directory, { withFileTypes: true }); }
+    catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
+      if (excluded.has(entry.name) || entry.name.startsWith('.')) continue;
+      const file = path.join(directory, entry.name); const name = prefix + entry.name;
+      if (entry.isDirectory()) { await walk(file, name + '/', depth + 1); continue; }
+      if (!/\.(?:mjs|cjs|js|json|py|sh|lock)$/.test(entry.name)) continue;
+      const st = await regular(file, 'PACKAGE_SOURCE_NOT_REGULAR');
+      check(result.length < 4096 && st.size <= 16 * 1024 * 1024 && (total += st.size) <= 64 * 1024 * 1024, 'PACKAGE_SOURCE_LIMIT');
+      result.push({ name, digest: await fileHash(file) });
+    }
+  }
+  for (const name of ['gateway/src', 'lib', 'runtime', 'modules', 'schema', 'bin', 'scripts']) await walk(path.join(root, ...name.split('/')), name + '/', 0);
+  for (const name of ['package.json', 'package-lock.json', 'config/tool-manifest.json', 'package-checksums.json']) {
+    const file = path.join(root, ...name.split('/'));
+    try { await regular(file, 'PACKAGE_SOURCE_NOT_REGULAR'); result.push({ name, digest: await fileHash(file) }); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  return result.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 export async function loadInputs(options, root = REPO_ROOT) {
   check(typeof options.registry === 'string' && path.isAbsolute(options.registry), 'REGISTRY_MUST_BE_ABSOLUTE');
@@ -93,16 +164,15 @@ export async function loadInputs(options, root = REPO_ROOT) {
   try { config = JSON.parse(await readFile(registry, 'utf8')); }
   catch { throw new InstallError('REGISTRY_INVALID_JSON'); }
   try { validateRegistry(config); } catch { throw new InstallError('REGISTRY_INVALID_CONFIG'); }
-  // Only hashes are persisted. Registry env/URLs may contain secrets; never copy
-  // registry content or process.env into a plan, receipt, error or MCP config.
+  // Persist only registry digests; its env/URLs are never copied into artifacts.
+  const manifest = await loadCapabilityManifest(root);
+  const selection = selectSkills(manifest, options.profile);
   const skills = [];
-  for (const name of SKILL_NAMES) skills.push(await localSkill(root, name));
-  const gatewayFiles = (await readdir(path.dirname(gateway))).filter(name => name.endsWith('.mjs')).sort();
-  const sourceDigests = [];
-  for (const name of gatewayFiles) { const file = path.join(path.dirname(gateway), name); await regular(file); sourceDigests.push({ name, digest: await fileHash(file) }); }
-  const mcp = { name: GATEWAY_NAME, transport: 'stdio', command: node, args: ['--max-old-space-size=256', gateway], env: { WEB3_REGISTRY_FILE: registry }, url: '', enabled: true, insecure: false, timeout_seconds: 15 };
+  for (const descriptor of selection.skills) skills.push(await localSkill(root, descriptor, manifest.mcpName));
+  const mcp = { name: manifest.mcpName, transport: 'stdio', command: node, args: ['--max-old-space-size=256', gateway, '--registry', registry], env: {}, url: '', enabled: true, insecure: false, timeout_seconds: 15 };
   const descriptor = { api: apiURL(options.api, options.allowInsecureHttp), registry, node, gateway,
-    nodeDigest: await fileHash(node), registryDigest: await fileHash(registry), sourceDigests,
-    skills: skills.map(({ name, digest }) => ({ name, digest })), mcp, targets: TARGET_KEYS };
+    nodeDigest: await fileHash(node), registryDigest: await fileHash(registry), sourceDigests: await sourceDigests(path.dirname(gateway)), installerSourceDigests: await sourceDigests(INSTALLER_ROOT),
+    packageSourceDigests: await packageSourceDigests(root), manifestDigest: manifest.digest, profile: selection.profile, mcpName: manifest.mcpName, availableSkills: manifest.skills.map(skill => skill.name),
+    skills: skills.map(({ name, digest }) => ({ name, digest })), mcp, targets: manifest.targets };
   return { descriptor, skills };
 }

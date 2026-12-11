@@ -1,39 +1,27 @@
-# ARTEX 管理 API 安装器
+# ARTEX 管理 API 安装器 v0.2
 
-入口：[install.mjs](../integrations/artex/install.mjs)。纯 Node ESM，只有 Node 内置模块以及仓库内 gateway 的 registry 验证器，不需要 npm 安装。要求 Node 24 LTS+；本轮在 Windows 原生 Node 24 上运行 mock HTTP 测试。不会启动 Docker、WSL、虚拟机、shell 或本地 gateway。
+入口：[install.mjs](../integrations/artex/install.mjs)。纯 Node ESM，使用 Node 内置模块和仓库 gateway 的 registry 验证器。要求 Node 24+。本轮验证为 Windows 原生 Node 的临时目录 / loopback HTTP mock，以及对实际 ARTEX host 源码的静态核对；**不代表 v0.2 已通过真实 ARTEX 部署验收**。不会启动 Docker、WSL、虚拟机、shell 或本地 gateway。
 
-## 边界与默认值
+## 默认与范围
 
-- 省略动作即 **plan**。plan 只向管理 API 发 GET，不请求创建、更新、刷新、执行或删除；本地只新建明确指定的 plan，不写 receipt。
-- **apply** 必须提供完整 plan fingerprint 明确确认。安装器通过正常登录获得的管理 Bearer token 工作，不读取 jwt.key、不生成或伪造 JWT、不访问 PostgreSQL。
-- 只按 API 中稳定 key **worker / pentest** 查找实时 id，按 name 查 MCP/skills；不硬编码数值 id。
-- 默认仅为 worker / pentest 增加 web3_lazy gateway 和三个 skills 的绑定。**auto / main / planner 不增加绑定**；已有无关绑定完整保留。
-- 不更改任何 agent 模型、LLM profile、prompt、默认值、PATH、已有工具或系统环境。没有强制模型 pin，也不自动创建 web3_master。
-- 同名不同配置拒绝，不覆盖。同名 skills 只有全部文件及目录指纹一致才可复用，且不取得其所有权。
-- **重要：ARTEX GET /api/mcp 将所有非空 env 值脱敏，包括 WEB3_REGISTRY_FILE。既有同名 web3_lazy 即使公开字段相同，也无法核实 registry，安装器一律报冲突，不冒认兼容。**
+- 省略动作即 **plan**。所有预览只发送 GET；本地仅排他新建指定 plan，不写 receipt。
+- **apply** 应用安装 plan；**upgrade / uninstall** 无确认时生成对应 plan，有确认时应用该 plan。每次应用必须显式提供完整 fingerprint。
+- 从 [manifest.json](../manifest.json) 的 resources 读取 MCP 名称、targetAgentKeys 和 skills。默认 all 选择当前七项离线方法指导。只向 worker / pentest 增加绑定；保留 auto / main / planner 的原有配置。
+- 不改模型、LLM profile、prompt、PATH、系统环境、默认 agent 或全量 visibility，不创建 web3_master。没有 --force、自动迁移、远端重试或自动回滚。
+- registry / Node / gateway 必须在 ARTEX 进程所在主机上具有相同绝对路径和访问权限。管理 API 不上传这些程序与 registry。
+- 不调用生产 API、链 RPC、钱包、扫描器或数据库，不读取 jwt.key，不伪造 token。
 
-## 前提与路径契约
+## MCP 配置与兼容性
 
-先用仓库根配置工具或人工准备 registry，并保留当前 checkout 的 gateway 与三个 skills：
-
-- [gateway/src/cli.mjs](../gateway/src/cli.mjs)
-- [skills/web3-url-workflow/SKILL.md](../skills/web3-url-workflow/SKILL.md)
-- [skills/web3-evidence-audit/SKILL.md](../skills/web3-evidence-audit/SKILL.md)
-- [skills/web3-economic-review/SKILL.md](../skills/web3-economic-review/SKILL.md)
-
-registry 必须是绝对路径、有效 JSON、最多 1 MiB，使用同一个 gateway validateRegistry 做结构校验。安装器只保存其 SHA-256，不把 registry 里的 env、RPC URL 或其他凭据复制到 plan/receipt/错误输出。skills 是有界 UTF-8 文本目录；拒绝 symlink、特殊文件、路径穿越、二进制内容和不支持的 YAML 结构。支持 name / description / mcps / license / compatibility 单行 frontmatter；mcps 必须仅为 web3_lazy。其余文本资源逐文件上传。
-
-**这些路径必须对运行 ARTEX 的主机/进程有相同含义并可读可执行。** 远程管理 API 不会上传 Node 或 gateway 源码。应在 ARTEX 主机上运行安装器，或先保证共享绝对路径一致。Node 与 registry 路径须显式传入；安装器不会改 PATH、安装 toolchain 或补装依赖。
-
-安装生成的 MCP 配置固定为：
+新 MCP 固定使用公开 argv 传 registry：
 
 ~~~json
 {
   "name": "web3_lazy",
   "transport": "stdio",
   "command": "<--node 指定的绝对路径>",
-  "args": ["--max-old-space-size=256", "<当前仓库绝对路径>/gateway/src/cli.mjs"],
-  "env": { "WEB3_REGISTRY_FILE": "<--registry 指定的绝对路径>" },
+  "args": ["--max-old-space-size=256", "<repo>/gateway/src/cli.mjs", "--registry", "<registry 绝对路径>"],
+  "env": {},
   "url": "",
   "enabled": true,
   "insecure": false,
@@ -41,133 +29,139 @@ registry 必须是绝对路径、有效 JSON、最多 1 MiB，使用同一个 ga
 }
 ~~~
 
-注意：管理 API 在新增 enabled MCP 时会自行尝试 tool discovery，可能启动 gateway。**plan 不触发此行为，apply 会触发**；安装器不主动调用 refresh 或任何 Web3 工具。
+registry 路径属于公开配置，不能在路径本身夹带凭据。registry 内容不复制到 plan、receipt、输出或 MCP env，仅保存 SHA-256。gateway 的旧 WEB3_REGISTRY_FILE 运行兼容性不意味着 installer 能安全迁移旧 MCP。
+
+**同名新式 MCP 只有所有公开字段完全匹配、且 GET /api/mcp 显式返回 env:{} 才复用。** 缺失、null、数组、含任何 key 的 env 都不算空。公开参数不同或旧 WEB3_REGISTRY_FILE 经 mask 后不可核实的同名 MCP 一律冲突，必须人工核对迁移；不 overwrite host。复用的资源和安装前已有 bindings 不被 receipt 认领。
+
+ARTEX 新增 enabled MCP 时会自动 discovery，可能启动 gateway；安装器自身不调用 refresh 或任何 Web3 工具。MCP 更新为 POST /api/mcp 加数字 id，host 当前实现不会对普通更新自动 discovery。
 
 ## CLI 合约
 
 ~~~text
-node integrations/artex/install.mjs [plan|apply|uninstall]
-  --api URL
-  --state PATH
-  --registry ABS
-  --node ABS
-  --plan PATH
+node integrations/artex/install.mjs [plan|apply|upgrade|uninstall]
+  --api URL --state PATH --registry ABS --node ABS --plan PATH
+  [--profile all|SKILL_NAME,...]
   [--confirm FINGERPRINT]
-  [--token-stdin]
-  [--allow-insecure-http]
+  [--token-stdin] [--allow-insecure-http]
 ~~~
 
-| 参数 | 语义 |
+| 参数 / 动作 | 语义 |
 | --- | --- |
-| --api | ARTEX 根 URL，可带部署前缀；不能带 userinfo、query、fragment。 |
-| --state | 本地 receipt 路径。plan 只读检查；首次 apply 排他新建，之后原子更新。 |
-| --registry | ARTEX 运行主机可读的 registry 绝对路径。 |
-| --node | ARTEX 运行主机可用的 Node 可执行文件绝对路径，不会执行它做探测。 |
-| --plan | 本地 plan 路径。预览必须新建，不覆盖已有文件；apply 只读。 |
-| --confirm | 必须等于人工审阅的完整 64 位小写 SHA-256 fingerprint，不能用 yes/布尔值替代。 |
-| --token-stdin | 从管道 stdin 读取 token；不能同时设置 ARTEX_MGMT_TOKEN。 |
-| --allow-insecure-http | 仅明确允许非 loopback HTTP。与 TLS 证书检查无关，不提供 TLS bypass。 |
+| plan / 默认 | 预览首次安装；已有 receipt 时拒绝盲装。不能带 --confirm。 |
+| apply | 仅应用 install plan，必须带 --confirm。 |
+| upgrade | 不带确认时预览；带确认应用已有 upgrade plan。 |
+| uninstall | 不带确认时预览；带确认应用已有 uninstall plan。 |
+| --api | ARTEX 根 URL，可带部署前缀；禁止 userinfo/query/fragment。 |
+| --state | 本地私有 receipt；首次应用排他创建，其后原子更新。 |
+| --registry | 主机可读的 registry 绝对路径，最多 1 MiB，有效 JSON 且通过 gateway validateRegistry。 |
+| --node | 主机可执行的 Node 绝对路径，不执行探测、不修改 PATH。 |
+| --plan | 新建预览不得覆盖已有文件；应用只读此 plan。 |
+| --profile | 默认 all；或逗号分隔的 manifest skill names，按 manifest 顺序规范化。未知、重复、空项拒绝。预览与应用必须选择相同集合。 |
+| --confirm | 审阅后的完整 64 位小写 SHA-256 fingerprint，不接受 yes 或布尔值。 |
+| --token-stdin | 从管道读 token；不能同时设置 ARTEX_MGMT_TOKEN。 |
+| --allow-insecure-http | 仅明确允许非 loopback HTTP，不是 TLS bypass。 |
 
-未知参数、重复参数、--token、--token=...、token 文件参数、覆盖/强制开关全部拒绝。apply 无确认拒绝；plan 加确认也拒绝。uninstall 不带确认是预览，带确认执行已存在的卸载 plan。
+未知、重复、token argv / token 文件、覆盖、强制开关全部拒绝。apply 不能代替 upgrade / uninstall；plan action 与 CLI action 不一致时零远端写入。
+
+## 七项 skills 与选择
+
+默认 all 当前包含：web3-url-workflow、web3-evidence-audit、web3-economic-review、solana-program-review、tron-contract-review、cosmos-chain-review、chain-node-rpc-review。它们是方法指导，不会使缺失的工具或 RPC 变为可用，不提供扫描、签名或广播授权。
+
+只选两项的例子：--profile solana-program-review,chain-node-rpc-review。六项或七项均按 manifest 提供的名称选择，无硬编码数量或数值 host id。资源条目支持字符串名称，也支持 {name,path} descriptor（path 必须位于 skills/）。
+
+同名 skill 仅完整文件集、目录集和 UTF-8 内容 fingerprint 相同时可复用。拒绝 symlink、父路径绕出仓库、特殊文件、路径穿越、二进制、空白正文及不支持的 frontmatter。支持 name / description / mcps / license / compatibility 单行 metadata，mcps 必须与 manifest MCP 名称一致。新 skill 先验证 host scaffold，再逐文件上传原始文本并读回；mock 使用独立源码派生 fixture，未导入 installer scaffold builder。
+
+## 安装与确认
+
+token 必须由操作者正常登录获得，仅从 ARTEX_MGMT_TOKEN 或 --token-stdin 管道注入。不要把 token 放进命令参数、URL、plan、receipt 或 shell history。下面 Bash 例子假定凭据管理器已安全注入环境，输出目录已存在且仅操作者可访问：
+
+~~~bash
+ARTEX_NODE=/absolute/path/to/node
+ARTEX_REGISTRY=/absolute/path/to/registry.json
+ARTEX_STATE=/private/artifacts/artex-web3.receipt.json
+ARTEX_PLAN=/private/artifacts/artex-web3.install-plan.json
+ARTEX_API=https://artex.example.test
+
+"$ARTEX_NODE" integrations/artex/install.mjs plan --api "$ARTEX_API" --state "$ARTEX_STATE" --registry "$ARTEX_REGISTRY" --node "$ARTEX_NODE" --plan "$ARTEX_PLAN"
+~~~
+
+审阅 plan 的 options、expected、operations、preserved 和 limitations，再人工复制输出 fingerprint：
+
+~~~bash
+"$ARTEX_NODE" integrations/artex/install.mjs apply --api "$ARTEX_API" --state "$ARTEX_STATE" --registry "$ARTEX_REGISTRY" --node "$ARTEX_NODE" --plan "$ARTEX_PLAN" --confirm "FINGERPRINT_FROM_REVIEWED_PLAN"
+~~~
+
+## Upgrade
+
+upgrade 需要 v2 的完整 installed receipt。每个 active owned resource 必须与 receipt 的 expected state 精确匹配，每条 owned binding 的 agent key/id/configHash、resource digest 和当前可见性必须一致。任何 partial、uncertain、applying 或 legacy v1 receipt 都拒绝，不能重新 plan 绕过。
+
+- 仅更新 receipt 已拥有且当前完整未改的资源。复用的资源不取得更新权；改变复用 skill / MCP 配置会拒绝。
+- skill 可写入变更文本、添加资源文件、删除 obsolete owned files，再仅删除已读回为空的 obsolete directories。文件与目录类型互换要求人工处理。
+- gateway config 可更新公开 command / args / registry 路径，仍保持 env:{}。通过 POST /api/mcp 传原数字 id；不修改 registry 内容或本地程序。
+- 更新会影响所有绑定者，因此任何非 receipt owned 的当前绑定阻止该资源更新。不会通过更新间接改变 foreign agent 能力。
+- 不自动扩张或删减 receipt 拥有的资源集合。新 profile 中尚未安装 / 未拥有的资源不能用 upgrade 安装；未选中的 owned skills 保留。需要另行规划安装新增资源时使用新的 receipt，已存在 MCP 只会被精确复用。
+
+~~~bash
+ARTEX_UPGRADE_PLAN=/private/artifacts/artex-web3.upgrade-plan.json
+"$ARTEX_NODE" integrations/artex/install.mjs upgrade --api "$ARTEX_API" --state "$ARTEX_STATE" --registry "$ARTEX_REGISTRY" --node "$ARTEX_NODE" --plan "$ARTEX_UPGRADE_PLAN"
+"$ARTEX_NODE" integrations/artex/install.mjs upgrade --api "$ARTEX_API" --state "$ARTEX_STATE" --registry "$ARTEX_REGISTRY" --node "$ARTEX_NODE" --plan "$ARTEX_UPGRADE_PLAN" --confirm "FINGERPRINT_FROM_REVIEWED_UPGRADE_PLAN"
+~~~
+
+## Uninstall
+
+用同一 receipt 新建卸载 plan，再确认；不删除 checkout、registry、Node 或 toolchain。
+
+~~~bash
+ARTEX_UNINSTALL_PLAN=/private/artifacts/artex-web3.uninstall-plan.json
+"$ARTEX_NODE" integrations/artex/install.mjs uninstall --api "$ARTEX_API" --state "$ARTEX_STATE" --registry "$ARTEX_REGISTRY" --node "$ARTEX_NODE" --plan "$ARTEX_UNINSTALL_PLAN"
+"$ARTEX_NODE" integrations/artex/install.mjs uninstall --api "$ARTEX_API" --state "$ARTEX_STATE" --registry "$ARTEX_REGISTRY" --node "$ARTEX_NODE" --plan "$ARTEX_UNINSTALL_PLAN" --confirm "FINGERPRINT_FROM_REVIEWED_UNINSTALL_PLAN"
+~~~
+
+只解绑 receipt 新增、当前资源与 agent 身份 / 配置均精确匹配的 bindings；资源改变时连同对应 bindings 保留。只删除 receipt 创建且解绑后无任何剩余引用的资源。**新式 env:{} MCP 可完整卸载**；如 auto、main 或其他 foreign / changed agent 保留绑定，仅解绑 owned bindings，保留 MCP / skill。复用资源与安装前绑定永不删除。已缺失资源不会再次删。
+
+preserved 明确列出需要人工审查的项目；没有保留项才返回 uninstalled。对删除 MCP 的特殊检查不能省略，因为 host DELETE 会级联删除其全部 bindings。
+
+## 状态、漂移与中断
+
+plan 绑定 API、绝对路径、Node/registry/manifest、所选 skills 全文、gateway 与 installer 源码及有界 package source hashes。package source 仅遍历 gateway/src、lib、runtime、modules、schema、bin、scripts 中脚本 / JSON / lock；排除依赖、隐藏和构建目录，若存在打包 checksum manifest 也记录其 hash。不读取 registry 凭据正文进入日志。
+
+应用先锁 receipt，验证完整 fingerprint、当前 inputs / receipt / API expected state，重新推导 operations（即使重算过 fingerprint 的篡改 plan 也不能注入动作）。每一步前重新校验源与 API 状态；**先将 intent 原子落盘，再发送一次 mutation，随后完整读回验证，再记录 confirmed ownership**。
+
+任意网络错误、非成功状态、读回异常或本地写失败后停止。远端可能已提交，receipt 标为 partial-manual-review / uncertain，禁止盲重试、自动回滚、删除 receipt 或用新 plan 继续。崩溃时已落盘 intent 本身就是不确定证据；残留 lock 必须人工核对进程与远端后处理。v1 env-masked receipt 不自动迁移。
+
+plan / receipt / lock 以 0600 建立，同目录 temp + fsync + 原子发布；POSIX 拒读组 / 其他用户可读 artifact。Windows chmod 不等于完整 ACL 隔离，操作者必须保证私有 NTFS 目录。输出父目录不得为 symlink / junction，不能覆盖 Node / registry / manifest 或仓库 source。
+
+ARTEX API 没有 ETag / CAS / config revision，前后读取不能消除最后 GET 与 mutation 之间的竞态，也看不到改后又改回或 binding toggle 历史。应用期间冻结相关配置与本地源编辑。安装器不是跨用户强事务或 host 全局权限系统。
+
+退出码：0=成功且没有保留项；1=参数 / 校验 / 网络 / partial 错误；2=预览或应用存在 preserved 人工审查项。
 
 ## 认证与网络
 
-只能使用 **ARTEX_MGMT_TOKEN 环境变量**或 **--token-stdin 管道**。token 由操作者正常登录获得；不要放进命令参数、URL、plan、receipt、脚本常量或 shell history。下面假设环境变量已由凭据管理器安全注入；示例不展示真实 token。
+HTTP 默认只允许 127.0.0.0/8、[::1]、localhost。localhost 的全部解析地址必须为 loopback，且固定到该请求；远程 HTTP 需要明确 opt-in。HTTPS 正常验证证书，不用 NODE_TLS_REJECT_UNAUTHORIZED 绕过，不读代理环境；所有 3xx 拒绝且不跟随。每请求 60 秒 deadline、最多 8 MiB JSON，错误只输出固定代码，不回显远端正文、argv、token、env、原始异常或堆栈。
 
-- HTTP 默认仅 127.0.0.0/8、[::1]、localhost。localhost 的全部解析地址必须为 loopback，并在该请求中固定地址；任意远程 HTTP 必须额外明确允许。
-- HTTPS 正常检查证书，代码显式 rejectUnauthorized=true；不读取 NODE_TLS_REJECT_UNAUTHORIZED 作为绕过开关，不使用代理环境变量。
-- 所有 3xx **拒绝且不跟随**；不会把 token 转发到重定向目的地。不使用 cookie jar。
-- 每个请求有 60 秒总截止时间；响应最多 8 MiB、必须 JSON。错误只输出固定代码，不回显远端正文、argv、token、env 或堆栈。
+## 实际 host API 依据
 
-## 安装：先预览再确认
+静态核对任务 workspace 的 cache-fix-work/artex 源码，未访问 live API：
 
-从仓库根运行，输出目录必须已存在且由操作者独占。以下 Bash 示例在 Linux 使用；Windows 可用等价绝对路径，并确保 ARTEX 看到同一组路径：
-
-~~~bash
-NODE=/absolute/path/to/node
-REGISTRY=/absolute/path/to/registry.json
-STATE=/private/artifacts/artex-web3.receipt.json
-PLAN=/private/artifacts/artex-web3.install-plan.json
-API=https://artex.example.test
-
-"$NODE" integrations/artex/install.mjs plan --api "$API" --state "$STATE" --registry "$REGISTRY" --node "$NODE" --plan "$PLAN"
-~~~
-
-查看完整 plan，尤其是 expected、operations、options、limitations。核实仅 worker/pentest 的新增绑定、绝对路径及 registry fingerprint。然后将输出的 fingerprint **人工复制**到确认参数：
-
-~~~bash
-"$NODE" integrations/artex/install.mjs apply --api "$API" --state "$STATE" --registry "$REGISTRY" --node "$NODE" --plan "$PLAN" --confirm "FINGERPRINT_FROM_REVIEWED_PLAN"
-~~~
-
-示例中的 FINGERPRINT_FROM_REVIEWED_PLAN / FINGERPRINT_FROM_REVIEWED_UNINSTALL_PLAN 是占位字符串，必须替换成对应已审阅 plan 的实际 64 位 fingerprint（保留引号）。
-
-也可将凭据管理器的 stdout 直接管给同一命令的 --token-stdin；不要同时设置 ARTEX_MGMT_TOKEN。这里不提供读取 jwt.key、自动登录、生成 token 或传 token 参数的捷径。
-
-apply 会重验 plan fingerprint、重新推导操作、比对所有输入文件 hash / Node hash / receipt hash，并 GET 重验 expected API 状态。每一步 mutation 前再次 GET 重验状态、重读本地输入；mutation 后读回验证变化只有计划中的一项。只使用逐条 visibility toggle，绝不 PUT 全集合。
-
-## Partial receipt 与重试纪律
-
-receipt 有 owner、随机 ownerId、已确认创建的资源、实际新增 bindings、attempts 与每步 intent / confirmed / uncertain。**先 fsync intent，才发送 mutation**；读回吻合后才登记所有权。一旦超时、断网、错误响应、状态变化或读回不符，立刻停在 partial-manual-review，不自动重试、不自动整体 rollback。
-
-- 失败响应可能发生在服务端已提交之后，不能假定“失败即未写入”。
-- 相同 plan 再 apply 会因 receipt 已变化拒绝，不是可恢复事务协议。
-- 保留 receipt 和服务端现状，先由操作者核对 uncertain 步骤，之后生成新的只读卸载预览处理已确认拥有的部分。未知步骤不自动取得所有权或删除。
-- 原子日志写入失败时，磁盘上的 intent 本身就是“结果不确定”的记录；不要删 receipt 来骗过重试检查。
-- 本地 receipt lock 防止同一路径并发；崩溃残留 lock 必须先人工核对进程与远端结果，不能盲删。
-
-plan / receipt / lock 以 0600 创建，写入使用同目录临时文件、fsync 与原子发布。POSIX 拒绝读取组/其他用户可读的 plan/receipt。**Windows 的 chmod 不是完整 ACL 隔离保证**：必须把输出放在仅操作者可访问的目录，并自行检查 NTFS ACL。拒绝非普通文件和经 symlink/junction 的输出父路径；输出不能落在源码目录或覆盖 Node/registry。
-
-ARTEX 此组 API 没有 ETag / CAS / config revision；前后重查不可能消除最终 GET 与 mutation 之间的竞争，也无法检测“用户改后又改回”或不可见的 binding toggle 历史。执行期间应冻结相关配置编辑；不要把该安装器当作跨用户强事务或权限策略系统。
-
-## 卸载：同样必须预览与确认
-
-卸载不删除 checkout、registry、Node、toolchain，不改模型或 prompt。用原 receipt 生成**新的**卸载 plan：
-
-~~~bash
-UNINSTALL_PLAN=/private/artifacts/artex-web3.uninstall-plan.json
-"$NODE" integrations/artex/install.mjs uninstall --api "$API" --state "$STATE" --registry "$REGISTRY" --node "$NODE" --plan "$UNINSTALL_PLAN"
-~~~
-
-审阅 operations 和 preserved 后，带该卸载 plan 的 fingerprint 执行：
-
-~~~bash
-"$NODE" integrations/artex/install.mjs uninstall --api "$API" --state "$STATE" --registry "$REGISTRY" --node "$NODE" --plan "$UNINSTALL_PLAN" --confirm "FINGERPRINT_FROM_REVIEWED_UNINSTALL_PLAN"
-~~~
-
-规则：
-
-1. 只移除 receipt 证明由本次新增、当前 skill 完整内容未改、agent 身份与配置未改的 skill bindings。
-2. 只删除本次创建、所有文件及目录未改、且解绑后无其他 agent 引用的 skill。复用的用户 skill 从不删除；用户后加文件、修改 skill、修改 agent 或新增引用都会保留相应资源/绑定。
-3. **web3_lazy gateway 及其 MCP bindings 保留**，因为 env 脱敏不能核实用户有无改 registry。即使 receipt 存在、公开配置相同也不作为删除授权。必须人工在管理界面确认并删除；没有 --force 绕过。
-4. 有不确定步骤、用户改动或保留资源时明确输出 preserved，状态为 uninstall-incomplete-manual-review，退出码 **2**；绝不宣称完全卸载。
-
-退出码：0=预览/执行成功且无保留项；1=参数/校验/网络/partial 错误；2=卸载预览或执行存在需要人工审查的保留项。正常新装后自动卸载也通常返回 2，这是有意的 fail-closed 行为。
-
-## web3_master 可选项
-
-本轮安装器不创建或修改 web3_master，不提供模型 pin 或 prompt 模板覆盖参数。如确有需要，后续由操作者在 ARTEX UI 单独创建 conversational agent、保持继承模型、人工选择所需技能。不要把它绑到 auto/main/planner，也不要绕过现有同名冲突。
-
-## 已核实的管理 API 契约
-
-依据任务提供的 cache-fix-work/artex 源码，未接触 live API：
-
-| API | 本安装器用途 | 源码证据 |
+| API | 用途 | 源码位置 |
 | --- | --- | --- |
-| GET /api/agents | 读取 key/id 与公开配置 hash | server/server.go:1016；server/server_mgmt.go:335–355；server/dto.go:587–628 |
-| GET /api/agents/{key}/visibility | 每个 agent 的当前绑定，保留无关集合 | server/server_mgmt.go:817–828 |
-| GET /api/mcp、POST /api/mcp | 名称查找 / 新建唯一 gateway，不更新旧配置 | server/server_mgmt.go:965–982、1004–1017、1072–1104；db/config.go:883–898、1005–1029 |
-| GET /api/skills、POST /api/skills | 查名 / 创建 scaffold | server/server_mgmt.go:1188–1239、1290–1370 |
-| GET /api/skills/{name}/files、GET/PUT files/{file...} | 文件集指纹 / 上传本次新建的文本资源 | server/server_mgmt.go:1855–1904、1906–1979 |
-| POST /api/visibility/toggle | 一条 MCP 绑定，agent_id 为十进制字符串、resource_id 为数字 | server/server_mgmt.go:2104–2124 |
-| POST /api/visibility/skill/toggle | 一条 skill 绑定，agent_id 为十进制字符串 | server/server_mgmt.go:2066–2086 |
-| DELETE /api/skills/{name} | 仅已验证本次拥有且无其他引用的 skill | server/server_mgmt.go:1756–1782 |
+| GET /api/agents、GET /api/agents/{key}/visibility | 实时 key/id/config 与当前 bindings | server/server_mgmt.go:335–355、817–828；server/dto.go:587–628 |
+| GET /api/mcp | 公开配置与 masked env | server/server_mgmt.go:965–1017；db/config.go:883–898 |
+| POST /api/mcp | 新建或按 payload id 更新 | server/server_mgmt.go:1072–1104；db/config.go:1005–1029 |
+| DELETE /api/mcp/{id} | 无 foreign refs 时删除 owned MCP | server/server.go:1049；server/server_mgmt.go:1106–1117；db/config.go:1032–1044 |
+| GET /api/skills、POST /api/skills | 查名 / 创建独立 scaffold | server/server_mgmt.go:1188–1239、1290–1370、1426–1430 |
+| GET files、GET/PUT files/{file...} | 文件集 / 文本读写 | server/server_mgmt.go:1855–1979 |
+| DELETE files/{file...} | owned obsolete file / 已空目录 | server/server.go:1071；server/server_mgmt.go:2019–2047 |
+| POST /api/visibility/toggle | 单条 MCP binding；agent_id 字符串、resource_id 数字 | server/server_mgmt.go:2104–2124 |
+| POST /api/visibility/skill/toggle | 单条 skill binding，agent_id 字符串 | server/server_mgmt.go:2066–2086 |
+| DELETE /api/skills/{name} | 未被 foreign 引用的 owned skill | server/server_mgmt.go:1756–1782 |
 
-没有使用 agent 创建/更新、config/prompt/LLM/工具配置、全量 visibility PUT、MCP refresh 或直接数据库接口。对超出 JS 安全整数的 id 拒绝而不精度截断。
+不使用 agent config / prompt / LLM / 全量 visibility PUT / refresh / 数据库接口。超出 JS 安全整数的 id 拒绝。
 
-## Mock 测试
+## 测试
 
 ~~~bash
 node --test test/installer/installer.test.mjs
 ~~~
 
-测试使用随机端口 loopback HTTP mock 与临时目录，覆盖只读计划、显式确认、fingerprint / expected state 漂移、动态 id、绑定增量、不覆盖同名异配、env 脱敏冲突、partial/断网不重试不回滚、owner 卸载、保留用户修改、redirect 拒绝、token env/stdin 和不入日志。不是 live 部署验证，也不承诺管理 API 的原子条件更新能力。
+使用随机 loopback mock、私有临时目录和独立 host fixture，覆盖七项真实 source 上传、6/7 profile、public+empty-env reuse、masked legacy conflict、完整 lifecycle、owned upgrade、foreign binding preserve / reject、obsolete files 与空目录、fingerprint / source / receipt / API drift、动态 id、partial/断网不重试、不回滚、redirect、token env/stdin 与 secret 不入日志。实际 host 的 parser、数据库和进程生命周期仍需单独真实环境验收。

@@ -2,6 +2,7 @@
 import { LazyGateway, StdioServer } from './gateway.mjs';
 import { loadRegistry } from './registry.mjs';
 import { safeError } from './transport.mjs';
+import { registryPath } from './options.mjs';
 
 let server;
 let stopping;
@@ -14,7 +15,7 @@ async function stop(code) {
 }
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { void stop(0); });
 try {
-  const registry = await loadRegistry(process.env.WEB3_REGISTRY_FILE);
+  const registry = await loadRegistry(registryPath(process.argv.slice(2)));
   server = new StdioServer(new LazyGateway(registry), process.stdin, process.stdout);
   await server.run();
   await stop(0);

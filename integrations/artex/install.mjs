@@ -5,12 +5,12 @@ import { check, safeCode } from './common.mjs';
 import { ManagementAPI, readToken } from './api.mjs';
 import { createPlan, applyPlan } from './installer.mjs';
 
-const USAGE = 'Usage: node integrations/artex/install.mjs [plan|apply|uninstall] --api URL --state PATH --registry ABS --node ABS --plan PATH [--confirm FINGERPRINT] [--token-stdin] [--allow-insecure-http]';
+const USAGE = 'Usage: node integrations/artex/install.mjs [plan|apply|upgrade|uninstall] --api URL --state PATH --registry ABS --node ABS --plan PATH [--profile all|SKILL_NAME,...] [--confirm FINGERPRINT] [--token-stdin] [--allow-insecure-http]';
 export function parseArgs(argv) {
   const args = [...argv]; const options = { action: 'plan' };
   if (args[0] && !args[0].startsWith('--')) options.action = args.shift();
-  check(['plan', 'apply', 'uninstall'].includes(options.action), 'CLI_ACTION_INVALID');
-  const values = new Map([['--api', 'api'], ['--state', 'state'], ['--registry', 'registry'], ['--node', 'node'], ['--plan', 'plan'], ['--confirm', 'confirm']]);
+  check(['plan', 'apply', 'upgrade', 'uninstall'].includes(options.action), 'CLI_ACTION_INVALID');
+  const values = new Map([['--api', 'api'], ['--state', 'state'], ['--registry', 'registry'], ['--node', 'node'], ['--plan', 'plan'], ['--profile', 'profile'], ['--confirm', 'confirm']]);
   const flags = new Map([['--token-stdin', 'tokenStdin'], ['--allow-insecure-http', 'allowInsecureHttp'], ['--help', 'help']]);
   const seen = new Set();
   for (let i = 0; i < args.length; i++) {
@@ -40,7 +40,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     if (options.help) { stdout.write(USAGE + '\n'); return 0; }
     const token = await readToken(context.env || process.env, context.stdin || process.stdin, options.tokenStdin);
     const api = new ManagementAPI({ api: options.api, token, allowInsecureHttp: options.allowInsecureHttp });
-    const result = options.action === 'apply' || (options.action === 'uninstall' && options.confirm)
+    const result = options.action === 'apply' || (['upgrade', 'uninstall'].includes(options.action) && options.confirm)
       ? await applyPlan(options, api, context) : await createPlan(options, api, context);
     stdout.write(JSON.stringify(result, null, 2) + '\n');
     return result.exitCode;

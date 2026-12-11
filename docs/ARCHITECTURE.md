@@ -1,6 +1,6 @@
 # Architecture and trust boundaries
 
-This repository is an extraction preview of an existing Web3 extension. It is an external stdio MCP composition, not a forked ARTEX runtime, a native host plugin, a universal policy engine or a claim of complete audit coverage. See [capabilities](<CAPABILITIES.md>), [security](<SECURITY.md>) and [source provenance](<PROVENANCE.md>).
+This repository is the **v0.2.0 installable Web3 capability addon** for ARTEX. It combines retained EVM tooling with bounded offline Solana/TRON/Cosmos/node review and optional finite chain RPC reads. It is an external stdio MCP composition: the host runtime, permissions, models and task system remain separately owned. Installability is not complete audit coverage. See the [implementation ledger](<IMPLEMENTATION-STATUS.md>), [capabilities](<CAPABILITIES.md>), [security](<SECURITY.md>) and [source provenance](<PROVENANCE.md>).
 
 ## Components and ownership
 
@@ -11,7 +11,7 @@ Operator authorization and chosen host model
 Existing host entry / task dispatcher / planner
                     | real task context; no Web3 eager binding
                     v
-        Worker or Pentest + three method skills
+        Worker or Pentest + seven method skills
                     | stdio MCP: catalog / describe / execute
                     v
               web3_lazy gateway
@@ -34,7 +34,7 @@ The host owns conversations, task creation, model selection, file access, Bash, 
 
 ## ARTEX integration, not replacement
 
-The [installer](<../integrations/artex/install.mjs>) adds the [three skills](<../skills/web3-url-workflow/SKILL.md>) and a single `web3_lazy` MCP to Worker/Pentest using the explicit management API contract. It does not copy the original role prompts, tools, model records or database. Auto/Main/Planner/Reporter and a standalone entry receive no Web3 bindings by default. Existing bindings are preserved. Read [installation and uninstall limitations](<INSTALL-ARTEX.md>) before making changes.
+The [installer](<../integrations/artex/install.mjs>) adds the seven methods listed in the [addon manifest](<../manifest.json>) and a single `web3_lazy` MCP to Worker/Pentest using the explicit management API contract. An explicit skill-name profile can select a subset; the default is all seven. It does not copy the original role prompts, tools, model records or database. Auto/Main/Planner/Reporter and a standalone entry receive no Web3 bindings by default. Existing bindings are preserved. Read [installation and uninstall limitations](<INSTALL-ARTEX.md>) before making changes.
 
 In the repaired deployment that motivated this extraction, the entry performed actual task dispatch rather than trying an entire audit in a task-less chat. Ordinary directory/file work used existing host tools; sustained analysis used real task creation and follow-up. Panel model inheritance was host-side logic, not a skill or gateway feature. This repository does **not** bundle those ARTEX host patches or assert that an unpatched ARTEX build has identical model/attachment propagation. It does not pin a model/provider or write a hidden model environment override.
 
@@ -42,9 +42,11 @@ The compatibility reference is [ARTEX commit `6479ed70f339057118e32b93df238850ee
 
 ## Static configuration versus runtime discovery
 
-The [local CLI](<../bin/artex-web3.mjs>) uses a strict operator configuration to generate a private registry and working artifacts. Its local `catalog` describes the 20-module/64-tool inventory; it is not the gateway's MCP `catalog` and does not start a backend. Default configuration enables only nine offline JSON-processing modules. Native tools, public network/RPC and online browser operation require explicit opt-in and prerequisites. See [configuration examples](<../config/offline.example.json>) and [module contracts](<MODULES.md>).
+The [local CLI](<../bin/artex-web3.mjs>) uses strict operator configuration to generate a private registry, host gateway configuration and working artifacts. Its local `catalog` is the fixed inventory, not the gateway's MCP `catalog`, and starts no backend. The default includes the original nine pure offline modules plus `web3_solana`, `web3_tron`, `web3_cosmos` and `web3_node_review`. Their structural checks and source/configuration heuristics consume supplied input only. Native tools, public network/RPC and online browser operation require explicit opt-in and prerequisites. See [configuration examples](<../config/offline.example.json>), [capability counts](<CAPABILITIES.md>) and [module contracts](<MODULES.md>).
 
-The [registry loader](<../gateway/src/registry.mjs>) takes a session snapshot at gateway startup, bounded to 1 MiB. A module has a trusted command, arguments, environment and approved tool names/descriptions. Updating the file requires restarting the gateway. It is executable administrator configuration, not untrusted task input. Use absolute executables; no arbitrary host cwd or shell override is exposed by gateway tool calls. The registry format itself is not an OS sandbox or a per-origin/chain authorization policy.
+The four optional instances `web3_solana_rpc`, `web3_tron_rpc`, `web3_cosmos_rpc` and `web3_comet_rpc` share a [bounded chain RPC backend](<../modules/web3-chain-rpc/server.mjs>). Each exposes one finite operation tool against its own administrator-configured endpoint. They add provider observations, not consensus, finality, historical proof or an arbitrary network module. The retained EVM instances keep their separate six-method interface.
+
+The [registry loader](<../gateway/src/registry.mjs>) takes a session snapshot at gateway startup, bounded to 1 MiB. A module has a trusted command, arguments, environment and approved tool names/descriptions. Updating the file requires restarting the gateway. The host starts the gateway with `--registry <absolute-registry>` and an explicit empty env; backend endpoint variables remain private registry entries. Public gateway args make exact host readback comparison possible without depending on masked environment values. It is executable administrator configuration, not untrusted task input. Use absolute executables; no arbitrary host cwd or shell override is exposed by gateway tool calls. The registry format itself is not an OS sandbox or a per-origin/chain authorization policy.
 
 ## Three stable model-facing tools
 
@@ -75,6 +77,12 @@ Supported backend-initiated `ping` receives a local empty result; sampling/roots
 - [Transport](<../gateway/src/transport.mjs>) uses bounded byte frames, strict UTF-8 decoding, ordered output and backpressure. Gateway frame size is 1 MiB excluding LF; the effective end-to-end payload bound may be lower than a backend's standalone limit, including response wrapping. See [gateway I/O contract](<../gateway/README.md>).
 - Normal session shutdown attempts child/group/tree cleanup. POSIX uses owned process groups; Windows uses system taskkill for a still-observed child tree. The implementation avoids signaling a numeric PID/group after the direct child is observed exited, to reduce PID-reuse risk. Escaped descendants, early owner exit or forced termination of the gateway cannot be treated as a fully proved cleanup boundary. EOF can be delayed by unread input/backpressure.
 - Timeouts, rlimits and cleanup are not cgroup aggregate quotas, tenant isolation or safe execution guarantees. Native tool execution requires a separately validated Linux setup. No Docker, WSL or VM is used or required by this repository's offline checks.
+
+## Packaging and same-host placement
+
+The source release includes addon code/metadata and configuration generators. After extraction, configure creates a private bundle containing host MCP configuration and registry on the final host. Those paths describe the final ARTEX execution host. Extract on that host, then run configure → doctor → installer plan → reviewed apply/readback verification there. Moving a configured tree requires regenerating its absolute paths. An HTTPS management API does not upload the bundle or tools; this addon does not push, remotely deploy or automatically apply a live plan.
+
+Node and optional Python/Go/Java/native/browser dependencies are not all installed by the bundle. Retained native wrappers remain native Linux only and require independent provisioning/verification. Host model/attachment/session patches are documented separately and are never silently applied.
 
 ## Evidence path and non-goals
 

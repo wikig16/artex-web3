@@ -1,10 +1,10 @@
 # Dependencies / 依赖与安装边界
 
-本仓库的默认九个离线模块仅依赖 Node.js 内建模块，**不需要 npm install、Slither、solc、Foundry、Medusa 或浏览器**。当前支持 **Node.js 24.x / 26.x**；根包的最低门槛为 >=24，模块声明受支持的 24/26 系列。旧部署 README 中的 18/20 或先前 22+ 建议不构成当前全套测试/支持承诺。
+本仓库的默认离线模块（原九项加 Solana、TRON、Cosmos、node review 四项）仅依赖 Node.js 内建模块，**不需要 npm install、Slither、solc、Foundry、Medusa 或浏览器**。当前支持 **Node.js 24.x / 26.x**；根包的最低门槛为 >=24，模块声明受支持的 24/26 系列。旧部署 README 中的 18/20 或先前 22+ 建议不构成当前全套测试/支持承诺。
 
 本页与[工具链准备](<../toolchains/README.md>)、[版本需求清单](<../toolchains/versions.json>)和[官方引用/核验范围](<REFERENCES.md>)配套。核验日期为 **2026-12-11（Asia/Shanghai）**；仅做本地源码和公开官方文档只读核对，没有安装、下载或执行第三方二进制，没有运行原生 Linux 集成。引用上游文档不等于本仓库实现其全部功能。
 
-## Default offline baseline / 默认九模块
+## Default offline baseline / 默认离线模块
 
 [最小配置](<../config/offline.example.json>)为 {"version":1}。[固定模块定义](<../lib/module-definitions.mjs>)默认启用：
 
@@ -19,21 +19,28 @@
 | web3_state_fixture | 整理输入状态为 fixture | 不是真实认证 fork |
 | web3_fixture_bridge | 生成 fixture 测试材料 | 不执行 Forge |
 | web3_rpc_compare | 比较两份输入 observation | 名称中 RPC 不代表会发网络请求 |
+| web3_solana | supplied account / Anchor IDL / transaction / source / comparison | 结构事实与源码启发式；不执行 SBF、编译、fuzz 或认证链状态 |
+| web3_tron | supplied address / permission / transaction / TVM source / comparison | 地址校验与声明事实；不运行 TVM/Java 节点、不签名写入 |
+| web3_cosmos | profile / contract / Wasm parser / source / IBC / comparison | 有界静态解析与启发式；不编译 Go/Rust、不执行 Wasm、不验证共识/IBC proof |
+| web3_node_review | structured configuration review / comparison | 不读取原始配置、不扫描节点或运行网络测试 |
 
-这九项在 Windows/macOS/Linux 上都不需要 Linux 工具链。它们的实际输入、输出与限制以[工具契约](<../modules/tool-contracts.json>)和代码为准。启用或列出 catalog 不应被当作对可选后端的安装动作。
+这些纯 Node 接口不需要 Linux 工具链；Windows/Linux 可走原生 Node 路径，macOS/其他平台的实际测试范围见[兼容性](<HOST-COMPATIBILITY.md>)。它们的实际输入、输出与限制以[工具契约](<../modules/tool-contracts.json>)和代码为准。启用或列出 catalog 不应被当作对可选后端的安装动作。
 
 ## Optional dependency matrix / 可选依赖
 
 | 可选模块 | 平台与依赖 | 预装/配置方式 |
 |---|---|---|
 | web3_discovery | Node 内建 DNS/HTTPS；公共网络读取 | 默认关闭，显式启用；不需要浏览器 |
-| web3_ethereum / web3_bsc / web3_base / web3_arbitrum | Node 内建模块与管理员指定的公共 HTTPS JSON-RPC endpoint | 各自 rpc.<id>.endpoint；非默认、无预置 API secret |
+| web3_ethereum / web3_bsc / web3_base / web3_arbitrum | Node 内建模块与管理员指定的公共 HTTPS JSON-RPC endpoint | 各自 rpc.<id>.endpoint；默认关闭、旧六方法合同保留 |
+| web3_solana_rpc / web3_tron_rpc / web3_cosmos_rpc / web3_comet_rpc | Node 内建模块与管理员指定的公共 HTTPS endpoint | chainRpc.<id>.endpoint；默认关闭、每实例一个有限 operation 只读工具；无预置凭据 |
 | web3_solidity | 原生 Linux、bubblewrap、Python 3.10+ venv 内 Slither 0.11.6、原生 solc 0.8.30 | toolchainRoot；固定单文件模式，不接受 imports |
 | web3_project_solidity | 上述 Slither/solc + prlimit | toolchainRoot；受限显式相对 import mapping，不自动发现宿主项目 |
 | web3_foundry | 原生 Linux、bubblewrap、prlimit、forge v1.10.1、solc 0.8.30 | toolchainRoot 派生路径或四个受限 Foundry env override |
 | web3_medusa | 原生 Linux、bubblewrap、prlimit、taskset、flock、Medusa v1.5.1、Foundry v1.10.1、solc 0.8.30、Slither 0.11.6 / crytic-compile 完整环境 | toolchainRoot；短时单文件 property_/assertion fuzzing |
 | web3_browser_offline | 原生 Linux、/usr/bin/node、bwrap、prlimit、flock、嵌套 Chromium sandbox、Playwright 与匹配浏览器 | 独立 web3BrowserRoot，不是 toolchainRoot |
 | web3_browser | 原生 Linux、已审核的 @playwright/mcp **0.0.83** 依赖树、匹配 Chromium、工作 sandbox | 显式 onlineBrowser 配置；在线且含 unsafe page-code 工具，非只读安全边界 |
+
+source archive 包含 addon 源码、配置示例和生成器；解包后在最终执行宿主运行 configure，生成含 host MCP config 和 registry 的私有配置 bundle。不预置其他机器的绝对路径或凭据，也不代表自动安装 Node、Python/Go/Java 工具链或它们的二进制依赖。新链的默认审查模块无需这些编译器/节点。无须为了 TRON 启动 Java 节点，或为了 Cosmos 启动 Go 节点。既有可选 Solidity/fuzz/browser 路径仍按原生 Linux 合同保留。
 
 不捆绑或自动获取任何可选工具链、node_modules、Python 环境或浏览器。仓库不启动 Docker、WSL、VM、安装器、远程模型或自动下载 fallback。原生工具/浏览器调用在所需平台、隔离或依赖缺失时必须失败；不能改为宿主无隔离执行。
 
@@ -119,13 +126,14 @@ PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$ONLINE_BROWSER_ROOT" -
 
 | 字段 | 精确语义 |
 |---|---|
-| version | 固定为 1 |
+| version | 支持 1（向后兼容）或 2；新配置按 schema 使用 |
 | nodeAbsolute | Node 可执行文件绝对路径；省略时使用当前 process.execPath，不接受任意命令 |
-| modules | 已知 20 个 module ID 的 boolean 覆盖；未列项沿用默认九离线/其他关闭，不是调用者可传入的 argv |
+| modules | [固定目录](<../lib/module-definitions.mjs>)中已知 module ID 的 boolean 覆盖；未列项沿用默认离线/其他关闭，不是调用者可传入的 argv |
 | toolchainRoot | 传给 Slither/项目 Slither/Medusa 的 WEB3_ROOT；Foundry 也从中派生固定 forge/solc 路径 |
 | web3BrowserRoot | 仅传给离线浏览器 WEB3_BROWSER_ROOT；不会自动寻找/安装 node_modules 或 browsers |
 | env | **只允许** FOUNDRY_FORGE、FOUNDRY_SOLC、FOUNDRY_BWRAP、FOUNDRY_PRLIMIT 的绝对路径，不是任意环境变量透传接口 |
-| rpc.<moduleId>.endpoint | 仅四个已知 RPC 模块使用；显式公共 HTTPS endpoint。默认九模块不需要 |
+| rpc.<moduleId>.endpoint | 仅四个原 EVM RPC 模块使用；显式公共 HTTPS endpoint。默认离线模块不需要 |
+| chainRpc.<moduleId>.endpoint | 四个新 chain RPC 实例使用；HTTPS root-only、无 userinfo/query/fragment，允许显式端口；不接受任意 URL/path 或 auth 透传 |
 | onlineBrowser | mcpCli、executablePath、browsersPath、workDir 四个绝对路径与可选 proxy URL；未知字段/任意 argv 被拒绝 |
 
 Foundry 默认使用 toolchainRoot/toolchains/foundry-v1.10.1/forge 与 toolchainRoot/toolchains/solc-0.8.30/solc；bwrap/prlimit 默认为 /usr/bin/bwrap 与 /usr/bin/prlimit。env 中已知 override 优先；可使用管理员**外部预装、已验证的真实绝对路径**，无须复制二进制。单独 Foundry 可省略 toolchainRoot，但须同时提供 FOUNDRY_FORGE 和 FOUNDRY_SOLC。其他 native 模块没有这些 override。
@@ -155,4 +163,4 @@ onlineBrowser.mcpCli 指向已审核 @playwright/mcp 0.0.83 的 canonical CLI；
 
 本页不宣称这些 Linux 集成已完成。核到官方文档与有限 Node 测试不是安全认证；cgroup 总资源限制、动态库更新、供应链审核、宿主访问策略和模型选择仍由运营者负责。
 
-**English summary:** The nine default offline modules use Node built-ins only; current supported runtimes are Node 24.x/26.x. Native analyzers and browsers are opt-in, use fixed operator-provisioned paths and never auto-install or download dependencies. Python 3.10+ Slither belongs in a pinned venv; project analysis preserves its original path while legacy single-file/Medusa layouts require separate relocation validation. Offline browser dependencies live under a separate WEB3_BROWSER_ROOT with a service-owned 0600 single-link lock. Online MCP is exactly 0.0.83, with its own dependency/browser tree and explicit configuration. Static doctor checks and upstream references do not prove native Linux execution or full feature coverage.
+**English summary:** The thirteen default offline modules use Node built-ins only; current supported runtimes are Node 24.x/26.x. Native analyzers and browsers are opt-in, use fixed operator-provisioned paths and never auto-install or download dependencies. Python 3.10+ Slither belongs in a pinned venv; project analysis preserves its original path while legacy single-file/Medusa layouts require separate relocation validation. Offline browser dependencies live under a separate WEB3_BROWSER_ROOT with a service-owned 0600 single-link lock. Online MCP is exactly 0.0.83, with its own dependency/browser tree and explicit configuration. Static doctor checks and upstream references do not prove native Linux execution or full feature coverage.

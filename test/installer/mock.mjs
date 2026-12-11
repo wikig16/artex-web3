@@ -4,16 +4,18 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { ManagementAPI } from '../../integrations/artex/api.mjs';
-import { SKILL_NAMES } from '../../integrations/artex/inputs.mjs';
-import { renderHostScaffold } from './host-scaffold-fixture.mjs';
+import { renderHostScaffold, maskHostEnv } from './host-scaffold-fixture.mjs';
 
+// Independent resource fixture: do not import installer names or payload builders.
+export const FIXTURE_SKILLS = Object.freeze(['web3-url-workflow', 'web3-evidence-audit', 'web3-economic-review', 'solana-program-review', 'tron-contract-review', 'cosmos-chain-review', 'chain-node-rpc-review']);
 export const TEST_TOKEN = 'mock-only-non-live-credential';
 export async function fixture(t) {
   const root = await mkdtemp(path.join(tmpdir(), 'artex-installer-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(path.join(root, 'gateway', 'src'), { recursive: true });
   await writeFile(path.join(root, 'gateway', 'src', 'cli.mjs'), '// trusted mock gateway; never spawned\n');
-  for (const name of SKILL_NAMES) {
+  await writeFile(path.join(root, 'manifest.json'), JSON.stringify({ schemaVersion: 1, resources: { mcpName: 'web3_lazy', targetAgentKeys: ['worker', 'pentest'], skills: FIXTURE_SKILLS } }));
+  for (const name of FIXTURE_SKILLS) {
     await mkdir(path.join(root, 'skills', name, 'references'), { recursive: true });
     await writeFile(path.join(root, 'skills', name, 'SKILL.md'), '---\nname: ' + name + '\ndescription: Safe mock guidance for ' + name + '\nmcps: web3_lazy\n---\n# Mock instructions\nDo not call live APIs.\n');
     await writeFile(path.join(root, 'skills', name, 'references', 'guide.md'), 'Offline reference\n');
@@ -21,10 +23,16 @@ export async function fixture(t) {
   const mockNode = path.join(root, 'mock-node');
   await writeFile(mockNode, 'not executed: mock node binary', { mode: 0o755 });
   const registry = path.join(root, 'registry.json');
-  // An intentionally sensitive fixture proves registry values never enter logs.
   await writeFile(registry, JSON.stringify({ modules: [{ name: 'mock', command: process.execPath, args: [], env: { TEST_SECRET: 'registry-sensitive-sentinel' }, tools: [] }] }));
   return { root, registry, options: { action: 'plan', api: '', state: path.join(root, 'receipt.json'), registry, node: mockNode, plan: path.join(root, 'install-plan.json') } };
 }
+function directoriesOf(model, name) {
+  const implied = Object.keys(model.skills[name] || {}).flatMap(file => { const pieces = file.split('/'); return pieces.slice(0, -1).map((_, i) => pieces.slice(0, i + 1).join('/')); });
+  return [...new Set([...(model.directories[name] || []), ...implied])];
+}
+// Routes/types transcribed from server/server.go:1047-1071;
+// pgSaveMCP and DB SaveMCP update by payload id using POST, not PUT/PATCH.
+// File deletion leaves parent folders; MCP/skill deletion cascades bindings.
 export async function mockAPI(t, config = {}) {
   const model = {
     agents: [
@@ -34,9 +42,9 @@ export async function mockAPI(t, config = {}) {
       { id: '334', key: 'main', name: 'Main', builtin: true, enabled: true, llm_profile_id: null },
       { id: '712', key: 'planner', name: 'Planner', builtin: true, enabled: true, llm_profile_id: 5 },
     ],
-    visibility: {}, mcp: [], skills: {}, nextId: 4817, requests: [], mutations: 0,
+    visibility: {}, mcp: [], skills: {}, directories: {}, nextId: 4817, requests: [], mutations: 0,
   };
-  for (const agent of model.agents) model.visibility[agent.key] = { mcp: [63], skill: ['user-existing'] };
+  for (const identity of model.agents) model.visibility[identity.key] = { mcp: [63], skill: ['user-existing'] };
   const server = http.createServer(async (req, res) => {
     let raw = ''; for await (const chunk of req) raw += chunk;
     const payload = raw ? JSON.parse(raw) : undefined;
@@ -48,37 +56,58 @@ export async function mockAPI(t, config = {}) {
       model.mutations++;
       if (config.onMutation) await config.onMutation(model, req, payload);
       if (config.failMutation === model.mutations) return send(500, { error: 'do not echo ' + TEST_TOKEN + ' registry-sensitive-sentinel' });
-    }
+    } else if (config.onRead) await config.onRead(model, req);
     if (req.method === 'GET' && req.url === '/api/agents') return send(200, { agents: structuredClone(model.agents).map(item => ({ ...item, mcp_count: model.visibility[item.key].mcp.length, skill_count: model.visibility[item.key].skill.length, tool_count: 0 })) });
     const visibility = /^\/api\/agents\/([a-z_]+)\/visibility$/.exec(req.url);
     if (req.method === 'GET' && visibility) return send(200, model.visibility[visibility[1]]);
     if (req.url === '/api/mcp') {
-      if (req.method === 'GET') return send(200, { servers: model.mcp.map(item => ({ ...item, env: Object.fromEntries(Object.entries(item.env || {}).map(([key, value]) => [key, value ? '••••••••' : ''])), tools: ['web3_catalog'] })) });
+      if (req.method === 'GET') return send(200, { servers: model.mcp.map(item => { const result = { ...item, env: maskHostEnv(item.env), tools: ['web3_catalog'] }; return config.mapMcp ? config.mapMcp(result) : result; }) });
       if (req.method === 'POST') {
-        if (model.mcp.some(item => item.name === payload.name)) return send(409, { error: 'exists' });
+        if (payload.id) {
+          const existing = model.mcp.find(item => item.id === payload.id);
+          if (existing) Object.assign(existing, payload);
+          return send(200, { id: payload.id });
+        }
+        if (model.mcp.some(item => item.name === payload.name)) return send(500, { error: 'duplicate key value violates unique constraint' });
         const id = model.nextId++; model.mcp.push({ ...payload, id }); return send(200, { id });
       }
+    }
+    const deleteMcp = /^\/api\/mcp\/([0-9]+)$/.exec(req.url);
+    if (req.method === 'DELETE' && deleteMcp) {
+      const id = Number(deleteMcp[1]); model.mcp = model.mcp.filter(item => item.id !== id);
+      for (const entry of Object.values(model.visibility)) entry.mcp = entry.mcp.filter(item => item !== id);
+      return send(200, { deleted: id });
     }
     if (req.url === '/api/skills') {
       if (req.method === 'GET') return send(200, { skills: Object.keys(model.skills).map(name => ({ name, files: Object.keys(model.skills[name]) })) });
       if (req.method === 'POST') {
-        if (model.skills[payload.name]) return send(409, { error: 'exists' });
-        model.skills[payload.name] = { 'SKILL.md': renderHostScaffold(payload) };
+        if (model.skills[payload.name]) return send(409, { error: 'skill already exists' });
+        model.skills[payload.name] = { 'SKILL.md': renderHostScaffold(payload) }; model.directories[payload.name] = [];
         return send(201, { name: payload.name });
       }
     }
     const fileList = /^\/api\/skills\/([^/]+)\/files$/.exec(req.url);
     if (fileList && req.method === 'GET') {
-      const files = Object.keys(model.skills[fileList[1]] || {});
-      const dirs = [...new Set(files.flatMap(file => { const pieces = file.split('/'); return pieces.slice(0, -1).map((_, i) => pieces.slice(0, i + 1).join('/') + '/'); }))];
-      return send(200, { files: [...files, ...dirs] });
+      const name = fileList[1];
+      if (!model.skills[name]) return send(404, { error: 'skill not found' });
+      return send(200, { files: [...Object.keys(model.skills[name]), ...directoriesOf(model, name).map(dir => dir + '/')] });
     }
     const file = /^\/api\/skills\/([^/]+)\/files\/(.+)$/.exec(req.url);
     if (file) {
       const name = file[1]; const rel = decodeURIComponent(file[2]);
       if (!model.skills[name]) return send(404, { error: 'skill not found' });
-      if (req.method === 'GET') return send(200, { file: rel, content: model.skills[name][rel] });
-      if (req.method === 'PUT') { model.skills[name][rel] = payload.content; return send(200, { ok: true }); }
+      if (req.method === 'GET') return Object.hasOwn(model.skills[name], rel) ? send(200, { file: rel, content: model.skills[name][rel] }) : send(404, { error: 'file not found' });
+      if (req.method === 'PUT') { model.skills[name][rel] = payload.content; model.directories[name] = directoriesOf(model, name); return send(200, { ok: true }); }
+      if (req.method === 'DELETE') {
+        model.directories[name] = directoriesOf(model, name);
+        if (Object.hasOwn(model.skills[name], rel)) delete model.skills[name][rel];
+        else {
+          if (!model.directories[name].includes(rel)) return send(404, { error: 'not found' });
+          for (const key of Object.keys(model.skills[name])) if (key.startsWith(rel + '/')) delete model.skills[name][key];
+          model.directories[name] = model.directories[name].filter(dir => dir !== rel && !dir.startsWith(rel + '/'));
+        }
+        return send(200, { deleted: rel });
+      }
     }
     if (req.method === 'POST' && ['/api/visibility/toggle', '/api/visibility/skill/toggle'].includes(req.url)) {
       const identity = model.agents.find(item => item.id === payload.agent_id);
@@ -92,7 +121,7 @@ export async function mockAPI(t, config = {}) {
     }
     const deleteSkill = /^\/api\/skills\/([^/]+)$/.exec(req.url);
     if (req.method === 'DELETE' && deleteSkill) {
-      delete model.skills[deleteSkill[1]];
+      delete model.skills[deleteSkill[1]]; delete model.directories[deleteSkill[1]];
       for (const entry of Object.values(model.visibility)) entry.skill = entry.skill.filter(item => item !== deleteSkill[1]);
       return send(200, { deleted: deleteSkill[1] });
     }

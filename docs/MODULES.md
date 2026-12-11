@@ -1,6 +1,6 @@
 # 模块合同 / Module contracts
 
-本页依据真实源码和 stdio tools/list，不把目录名、旧部署说法或单元测试通过当作运行证明。仓库要求 **Node.js 24.x 或 26.x**。15 singleton + 四链共享 RPC = **19 注册实例、39 工具实例、16 源码目录**；另加 online browser 25 工具，完整注册口径为20实例/64工具。
+本页依据真实源码和 stdio tools/list，不把目录名、旧部署说法或单元测试通过当作运行证明。**v0.2.0 installable capability addon** 要求原生 **Node.js 24.x 或 26.x**。完整目录 **28 logical instances / 86 backend tools**：原15单工具模块 + 新离线5/5/6/2工具 + 原EVM4×6 + 新chainRPC4×1 + online browser25。默认 **13离线实例 / 27工具**；模型侧始终只有catalog/describe/execute三入口。目录/实例/工具的数量不能混算；[实现账本](<IMPLEMENTATION-STATUS.md>)限定事实、启发式与未支持合同。
 
 ## 来源、迁移与可读性
 
@@ -31,8 +31,79 @@ ID按web3_*现有命名；目录保持web3-*兄弟原名。每命令由管理员
 | web3_fixture_bridge | [web3-fixture-bridge/server.js](<../modules/web3-fixture-bridge/server.js>) | fixture_to_forge_test |
 | web3_rpc_compare | [web3-rpc-compare/server.js](<../modules/web3-rpc-compare/server.js>) | compare_observations |
 | web3_browser_offline | [web3-browser-offline/server.mjs](<../modules/web3-browser-offline/server.mjs>) | render_html |
+| web3_solana | [web3-solana/server.mjs](<../modules/web3-solana/server.mjs>) | inspect_solana_account, inspect_anchor_idl, inspect_solana_transaction, review_solana_source, compare_solana_observations |
+| web3_tron | [web3-tron/server.mjs](<../modules/web3-tron/server.mjs>) | inspect_tron_address, review_tron_permissions, inspect_tron_transaction, review_tvm_source, compare_tron_observations |
+| web3_cosmos | [web3-cosmos/server.mjs](<../modules/web3-cosmos/server.mjs>) | inspect_cosmos_profile, inspect_cosmwasm_contract, inspect_wasm_artifact, review_cosmos_source, inspect_ibc_observation, compare_cosmos_observations |
+| web3_node_review | [web3-node-review/server.mjs](<../modules/web3-node-review/server.mjs>) | inspect_node_configuration, compare_node_observations |
+| web3_solana_rpc / web3_tron_rpc / web3_cosmos_rpc / web3_comet_rpc | [web3-chain-rpc/server.mjs](<../modules/web3-chain-rpc/server.mjs>) with --chain=solana/tron/cosmos/comet | solana_rpc_read / tron_rpc_read / cosmos_rpc_read / comet_rpc_read（每实例只暴露对应一个） |
 
 RPC预期chainId为Ethereum1/BSC56/Base8453/Arbitrum42161；ID不是链身份的证据，必须实际核对eth_chainId并固定block number/hash。仅共享实现，不复制四份代码。
+
+## v0.2.0 新增 supplied-data 合同
+
+新增四离线模块默认true，仅用Node内建模块，不fetch、不读任意host路径、不启动模型、compiler、target代码或节点。虚拟files-map名称是证据标签，不是文件读取请求。所有记录保留caller-supplied权威，source/configuration输出为heuristic候选；compare不认证来源独立、链身份或历史完整性。各模块harmless metadata入口导出tools/execute；实际stdio通过[共享runtime](<../runtime/stdio.mjs>)。完整schema由当次describe获取，以下字段只是导读，validator附加限制仍适用。
+
+### Solana：5 tools
+
+实现：[tools](<../modules/web3-solana/tools.mjs>)、[validation](<../modules/web3-solana/validation.mjs>)。
+
+| raw tool | 核心输入 | 输出权威 / 未支持 |
+| --- | --- | --- |
+| inspect_solana_account | pubkey, owner, executable, lamports（u64 decimal string）, base64data, context | supplied account/byte结构事实；loader-v3仅固定Solana v1.18.26布局，v4 unknown；不认证owner/部署，不计算PDA/curve |
+| inspect_anchor_idl | idl JSON | declared instructions/accounts/types及候选；不是macro expansion或部署行为 |
+| inspect_solana_transaction | context, transaction{version:legacy或0,message,meta?,signatures?} | account/index/signer/writable等输入结构；不验签、不simulation/SBF执行，不补造ALT/inner instructions |
+| review_solana_source | files{relativeLabel:sourceText} | 带位置的source候选；不编译、不做完整数据流/深度审计或fuzz |
+| compare_solana_observations | before/after{context,accounts,complete?} | supplied上下文兼容时比较；missing不当零，不保证历史/ownership/source equivalence |
+
+context含slot（u64 string或null）、commitment（processed/confirmed/finalized或null）及可选cluster label；label不是验证。输入≤1MiB、nodes≤40000；decoded account≤256KiB；source≤32files、64KiB/file、256KiB total、200候选；snapshot≤64accounts。复杂度及版本化布局以validator为准。测试入口：`node --test test/solana/*.test.mjs`，仅静态/合成输入。
+
+### TRON：5 tools
+
+实现：[tools](<../modules/web3-tron/tools.mjs>)、[schema](<../modules/web3-tron/schemas.mjs>)。
+
+| raw tool | 核心输入 | 输出权威 / 未支持 |
+| --- | --- | --- |
+| inspect_tron_address | format（base58check/hex21/contract20）, value | 指定编码/长度/SHA256 Base58Check事实，不猜network/existence/ownership |
+| review_tron_permissions | permissions{owner,active,witness}, signers?, permission_id?, contract_type? | supplied threshold/positive weight/operations mask；key控制、实际授权与signature未知；不修改permission |
+| inspect_tron_transaction | raw_json, receipt?, block?, reference_block?, solid?, observed_at_ms? | 分开报告TAPOS、expiry、execution、Energy/Bandwidth与solidified context；不验签/运行TVM/证明共识 |
+| review_tvm_source | files?, abi?, raw_runtime_code?, context? | located source候选、ABI inventory、code digest；无compiler/EVM detector/TVM语义证明 |
+| compare_tron_observations | before/after{view,account?,parameters?} | 比较latest/solidified输入与精确整数；变化不是compromise证明 |
+
+输入≤524288bytes、输出≤65536bytes、depth≤16/nodes≤12000；整数使用受限decimal strings；source候选≤96、diff≤128。未知TVM/compiler/raw-code语义保持unknown；无Java节点依赖。测试入口：`node --test test/tron/*.test.mjs`。
+
+### Cosmos / CosmWasm / IBC：6 tools
+
+实现：[metadata/dispatch](<../modules/web3-cosmos/index.mjs>)、[exact schemas](<../modules/web3-cosmos/schemas.mjs>)。
+
+| raw tool | 核心输入 | 输出权威 / 未支持 |
+| --- | --- | --- |
+| inspect_cosmos_profile | chain_id?, genesis?, application?, versions?, bech32_prefixes?, addresses? | 从显式module/version/genesis声明形成能力候选；Bech32只验证编码，不假定account长度或真实链 |
+| inspect_cosmwasm_contract | address, code_info?, contract_info?, history?, artifact_checksum?, funds?, denom_metadata? | supplied code/admin/history/checksum/exact-denom事实；不认证deployment/admin身份或执行migration |
+| inspect_wasm_artifact | wasm_base64, expected_checksum? | 有界v1 envelope/section解析，module_validity始终unknown；不load/execute |
+| review_cosmos_source | files{virtualName:Go或Rust文本} | located signer/keeper/entrypoint/permission/reply启发式；不编译/验证runtime或consensus |
+| inspect_ibc_observation | protocol:classic或v2, client?, packet?, acknowledgement?, proof?, trust_context?, observation_context? | supplied height/time/timeout上下文事实；不验证ICS23/Merkle、trusted header/validator或light client |
+| compare_cosmos_observations | before/after{profile?,contract?,accounts?,context?} | 精确string整数和逐denom差异；missing为unobserved，不是zero或verified removal |
+
+Wasm≤384KiB。parser覆盖numeric i32/i64/f32/f64 type、有限function/table(funcref)/memory32/global import，以及function/table/memory/export/start声明和code body framing；检查支持布局的length/order/LEB/index，不检查code-body opcode/global/element/data/ABI语义。malformed拒绝；unsupported proposal或budget返回unsupported且imports/exports=null，不能据此声称module完整有效。没有Go/Rust/wasmd/WasmVM依赖执行。测试入口：`node --test test/cosmos/*.test.mjs`。
+
+### Node review：2 tools
+
+[tools](<../modules/web3-node-review/tools.mjs>)仅接收sanitized structured metadata：family、endpoints（最多32）及可选nodeVersion/networkId/genesisHash/retention/source；endpoint字段为transport/bind/port/exposure/namespaces/methods/authentication/tls/cors/limits。
+
+`inspect_node_configuration {configuration}`生成configuration-candidate及unknown；公开control/debug/signing声明、TLS/限额等只提示复核。wildcard bind不证明public reachability，public unauthenticated read-only RPC、CORS或缺输入不自动构成漏洞。`compare_node_observations {before,after}`在family/networkId/genesisHash齐全兼容时比较；endpoint顺序变化不保证有效配置变化。无raw file/DNS/probe/credential/peer/load/consensus测试。
+
+## v0.2.0 四个 optional chain RPC 合同
+
+[共享tools](<../modules/web3-chain-rpc/tools.mjs>)与[transport](<../modules/web3-chain-rpc/transport.mjs>)由`server.mjs --chain=solana|tron|cosmos|comet`选择；每实例只暴露对应raw tool。默认false，无endpoint默认值，无env不联网；管理员在chainRpc.<logicalId>.endpoint配置，生成WEB3_SOLANA_RPC_URL / WEB3_TRON_RPC_URL / WEB3_COSMOS_RPC_URL / WEB3_COMET_RPC_URL，不由调用者传入。endpoint仅HTTPS DNS hostname root，无auth/query/hash/custom path，可显式port。
+
+| instance / tool | operation enum | 附加边界 |
+| --- | --- | --- |
+| web3_solana_rpc / solana_rpc_read | get_balance, get_account_info, get_multiple_accounts, get_token_account_balance, get_signatures_for_address, get_signature_statuses, get_slot, get_block_height, get_latest_blockhash, get_transaction | commitment仅confirmed/finalized默认finalized；batch≤20、signature page≤50；account/transaction metadata-only，不返回完整账户data或执行trace；status不搜索完整history |
+| web3_tron_rpc / tron_rpc_read | get_account, get_contract, get_transaction_info, get_latest_blocks | view wallet/walletsolidity，默认walletsolidity；latest blocks≤20；有限返回projection |
+| web3_cosmos_rpc / cosmos_rpc_read | node_info, block, balances, account, contract_info, code_info | fixed Cosmos/CosmWasm REST routes；page≤50、next-key≤256bytes；metadata-only |
+| web3_comet_rpc / comet_rpc_read | status, block, commit, validators, abci_info | validators page≤100/per_page≤50；没有abci_query |
+
+每次一个请求，15秒含DNS/响应/解析，HTTP≤1MiB、request≤64KiB、输出≤700kbytes、并发≤4。公共IP/DNS binding、TLS和response shape/精确整数处理不认证chain identity/consensus/finality。无retry/redirect、arbitrary method/path/URL/header/body、subscription、simulate、debug/admin/key/signing/writing/broadcast或扫描巡检。返回成功仍是一家provider observation，不是完整archive/history。测试入口：`node --test test/chain-rpc/*.test.mjs`，真实网络另需授权。
 
 ## 共同协议与安全边界
 
@@ -414,7 +485,7 @@ Render untrusted HTML offline and return bounded visible text.
 
 ## Online browser（独立接线，不伪造上游schema）
 
-注册web3_browser：[独立launch入口](<../modules/web3-browser/launch.mjs>)及[manifest](<../modules/web3-browser/manifest.json>)；[配置工具清单](<../config/tool-manifest.json>)同时记录20实例/64工具。与render_html和未迁入的experimental browser-capture不同。
+注册web3_browser：[独立launch入口](<../modules/web3-browser/launch.mjs>)及[manifest](<../modules/web3-browser/manifest.json>)；[配置工具清单](<../config/tool-manifest.json>)记录当前完整实例与工具目录，online browser保留25工具。与render_html和未迁入的experimental browser-capture不同。
 
 依赖管理员显式准备的 @playwright/mcp **0.0.83**，本仓库不vendor该第三方源码、不自动下载。WEB3_BROWSER_MCP_CLI、WEB3_BROWSER_EXECUTABLE_PATH、WEB3_BROWSER_BROWSERS_PATH、WEB3_BROWSER_WORK_DIR及可选WEB3_BROWSER_PROXY是launch env接口。仅支持native Linux专用非root用户，拒绝WSL；固定headless/sandbox/isolated/block-service-workers/no-webmcp及时间/输出flags，清洁child env、无shell、私有session目录并尝试清理。presence/preflight不证明Chromium sandbox或系统库真实可用；wrapper/process-group清理也不证明逃逸后代被完全隔离。
 
@@ -457,6 +528,6 @@ node modules/run-tests.mjs
 node modules/inspect-contracts.mjs
 ~~~
 
-[离线测试入口](<../modules/run-tests.mjs>)逐包cwd跑保留测试，并移除native roots/Foundry配置/operator RPC env/NODE_OPTIONS以免误用本机工具链。2026-12-11本次 **Windows / Node v24.21.0：16包，128 tests，128 pass，0 fail，0 skip**。涵盖输入、协议、边界构造、mock DNS/HTTPS及lease/cleanup；adapter原测试只开关临时loopback HTTP。未发真实外网请求、模型调用、链审计，未执行Forge/Slither/Medusa/Playwright渲染；Node26本次未执行。Linux真实隔离、native工具链和online browser必须目标部署环境另验。
+[离线测试入口](<../modules/run-tests.mjs>)逐包cwd运行保留测试并清理相关工具/endpoint环境，避免误用已有配置。新增测试由[根测试入口](<../scripts/test.mjs>)协调；历史16包/128测试是旧提取基线，不代表v0.2.0当前结果。实际命令/环境/pass/fail/skip以[验证记录](<VALIDATION.md>)为准，不叠加重叠子测试数量。覆盖输入、协议、合成/边界与mock DNS/HTTPS不等于真实外网、模型、chain audit、Forge/Slither/Medusa/Chromium执行或Linux隔离验证。
 
 编译器版本受限、unsupported import、缺失依赖、无测试/属性、timeout/truncated、清理未确认、未知链和历史状态都不能写成通过。state_fixture→fixture_bridge→foundry仅partial synthetic snapshot，不是历史fork/完整交易环境/收益复现；economics/risk不提供完整MEV、市场深度或盈利结论。

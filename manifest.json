@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "name": "artex-web3",
-  "version": "0.1.0",
-  "kind": "external-mcp-capability-pack",
-  "status": "source-extraction-preview",
+  "version": "0.2.0",
+  "kind": "external-mcp-capability-addon",
+  "status": "installable-capability-addon",
   "license": "AGPL-3.0-only",
   "host": {
     "name": "ARTEX",
@@ -20,7 +20,9 @@
   "entrypoints": {
     "configure": "bin/artex-web3.mjs",
     "gateway": "gateway/src/cli.mjs",
-    "installer": "integrations/artex/install.mjs"
+    "installer": "integrations/artex/install.mjs",
+    "unpack": "bin/unpack-addon.mjs",
+    "package": "scripts/package-addon.mjs"
   },
   "resources": {
     "mcpName": "web3_lazy",
@@ -31,7 +33,11 @@
     "skills": [
       "web3-url-workflow",
       "web3-evidence-audit",
-      "web3-economic-review"
+      "web3-economic-review",
+      "solana-program-review",
+      "tron-contract-review",
+      "cosmos-chain-review",
+      "chain-node-rpc-review"
     ]
   },
   "invariants": {
@@ -40,22 +46,24 @@
     "globalPathUnchanged": true,
     "automaticTransactionSigning": false,
     "automaticTransactionBroadcast": false,
-    "automaticLiveInstallation": false
+    "automaticLiveInstallation": false,
+    "installDefaults": "Offline modules only; network RPC and optional native toolchains require explicit operator configuration."
   },
   "catalog": {
-    "logicalModules": 20,
-    "maximumAllowlistedBackendTools": 64,
+    "dynamicInventory": "Generated from fixed module definitions and checked against actual harmless tool metadata.",
     "topLevelGatewayTools": [
       "catalog",
       "describe",
       "execute"
     ],
-    "actualAvailability": "Intersection of selected modules, installed prerequisites, registry allowlist and backend tools/list."
+    "actualAvailability": "Selected modules intersect with installed prerequisites, the registry allowlist and actual backend discovery."
   },
   "boundaries": [
     "Gateway policy does not cover host Bash, shell, other MCPs or direct network paths.",
     "No verified historical fork, global chain coverage, full market/MEV simulation or automatic durable evidence store.",
     "Configuration metadata and Skills are not host-wide authorization.",
-    "This repository does not include ARTEX/Norma generic session/cache patches."
+    "This repository does not include ARTEX/Norma generic session/cache patches.",
+    "New multi-chain source reviews are bounded heuristics, not full AST/dataflow audits or confirmed vulnerabilities.",
+    "Supplied node configuration review is not active node/P2P/consensus testing, monitoring or fuzzing."
   ]
 }

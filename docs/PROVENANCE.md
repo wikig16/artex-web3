@@ -1,12 +1,12 @@
 # Provenance, upstream references and external dependencies
 
-This repository is a source **extraction preview** of Web3 components assembled around an existing ARTEX deployment. It is not an official upstream release, an ARTEX/Norma source fork or a redistribution of a deployment image. Links below are reference locations; documenting them does not mean this extraction run fetched them or tested a live service.
+This repository is the **v0.2.0 installable Web3 capability addon** for ARTEX. It combines selected deployment-derived EVM wrapper source with new repository-owned multichain review, configuration and installation work. It is independently packaged, not an upstream ARTEX/Norma release or a deployment image. Links below are reference locations; listing one does not mean this release run fetched it or tested a live service.
 
 ## Local extraction record
 
 The [source manifest](<../provenance/source-manifest.json>) records each selected component's relative source path, source-release label, byte size and SHA-256 before repository packaging. It contains no deployment registry, database snapshot, model account, credential, wallet, business task or captured user evidence. Source-release labels identify the historical component snapshot, **not** an upstream version tag, attestation, independent audit or current runtime identity.
 
-Included packaging changes may alter relative imports, launch paths, README links and package metadata. The manifest's source hashes are not a claim that every packaged file remains byte-identical; use the actual tracked diff and tests for packaging changes. New CLI/config/installer/docs/skills are repository packaging work, not upstream host patches. [Module documentation](<MODULES.md>) lists the shipped implementation paths.
+Included packaging changes may alter relative imports, launch paths, README links and package metadata. The manifest's source hashes are not a claim that every packaged file remains byte-identical; use the actual tracked diff and tests for packaging changes. New CLI/config/installer/docs/skills and the Solana/TRON/Cosmos/node/chain-RPC modules are repository-owned implementation work, not extracted upstream host patches. The historical source manifest does not authenticate newly authored files; use current release hashes, tracked changes and actual tests for them. [Module documentation](<MODULES.md>) lists the shipped implementation paths.
 
 The original design/repair/progress records were local operational context used to distinguish superseded eager/model-pinned configurations from the later lazy integration. They are not bundled user evidence. Neither a historic server status nor historic tool success is current-checkout verification. Sensitive machine paths, runtime record IDs, server addresses and credentials must not be copied into portable instructions.
 
@@ -30,11 +30,11 @@ Local deployment labels such as panel-repair/cachefix were additional host work,
 
 ## External tools: documented, not bundled
 
-The versions below are the wrapper compatibility targets. Directory names do not authenticate the binaries actually present. Administrators must obtain, pin, verify and protect the exact programs/dependencies independently. This preview does not auto-download or install them, run them via Docker/WSL, or grant redistribution rights. Consult [dependency details](<DEPENDENCIES.md>) and each linked module contract before enabling it.
+The versions below are the wrapper compatibility targets. Directory names do not authenticate the binaries actually present. Administrators must obtain, pin, verify and protect the exact programs/dependencies independently. This addon does not automatically provision Python/Go/Java toolchains, analyzers, browsers or host binaries, run them via Docker/WSL, or grant redistribution rights. Consult [dependency details](<DEPENDENCIES.md>) and each linked module contract before enabling it.
 
 | External component | Wrapper reference | Official source / documentation | Local implementation connection |
 | --- | --- | --- | --- |
-| Node.js | **24 LTS+** repository target; module-specific supported releases remain authoritative | [Node 24 documentation](https://nodejs.org/docs/latest-v24.x/api/) | [gateway CLI](<../gateway/src/cli.mjs>), [project CLI](<../bin/artex-web3.mjs>) |
+| Node.js | **24.x or 26.x** supported repository runtime; module-specific constraints remain authoritative | [Node 24 documentation](https://nodejs.org/docs/latest-v24.x/api/) | [gateway CLI](<../gateway/src/cli.mjs>), [project CLI](<../bin/artex-web3.mjs>) |
 | Solidity / solc | **0.8.30** | [versioned Solidity docs](https://docs.soliditylang.org/en/v0.8.30/), [compiler use](https://docs.soliditylang.org/en/v0.8.30/using-the-compiler.html) | [project wrapper](<../modules/web3-project-solidity/runner.mjs>), [single-file wrapper](<../modules/web3-solidity/runner.py>) |
 | Slither | **0.11.6** | [source and docs](https://github.com/crytic/slither), [published package version](https://pypi.org/project/slither-analyzer/0.11.6/) | [Slither server](<../modules/web3-solidity/server.js>) |
 | Foundry / Forge | **1.10.1** | [versioned release](https://github.com/foundry-rs/foundry/releases/tag/v1.10.1), [Forge testing](https://getfoundry.sh/forge/tests/overview/), [cheatcodes](https://getfoundry.sh/reference/cheatcodes/overview/) | [fixed offline runner](<../modules/web3-foundry/runner.js>), [synthetic fixture bridge](<../modules/web3-fixture-bridge/bridge.js>) |
@@ -46,6 +46,18 @@ The versions below are the wrapper compatibility targets. Directory names do not
 | util-linux | prlimit, taskset, flock as used by each wrapper | [project](https://github.com/util-linux/util-linux), [prlimit docs](https://man7.org/linux/man-pages/man1/prlimit.1.html), [taskset docs](https://man7.org/linux/man-pages/man1/taskset.1.html), [flock docs](https://man7.org/linux/man-pages/man1/flock.1.html) | [Medusa](<../modules/web3-medusa/server.js>), [offline browser supervisor](<../modules/web3-browser-offline/supervisor.mjs>) |
 
 Tool documentation can evolve separately from a pinned program. Record the actual executable version/hash, complete venv/browser dependency set, host/kernel and effective launch arguments in any real integration report. Do not infer signed provenance, installed version or isolation effectiveness from an example path.
+
+## Multichain research versus implementation
+
+The research plan known locally as “158” is not shipped as a completed capability matrix. It does not supply release proof, and its sensitive absolute paths are not copied. [IMPLEMENTATION-STATUS](<IMPLEMENTATION-STATUS.md>) states the implemented/input-fact/heuristic/unsupported review contract. References below describe upstream systems; none is a claim that their entire SDK, runtime, analyzer or protocol is bundled or implemented. They are reference-only links unless the [reference record](<REFERENCES.md>) explicitly reports a fetch.
+
+| Area | Upstream reference | Release connection |
+| --- | --- | --- |
+| Solana / Anchor | [Core concepts](https://solana.com/docs/core), [RPC](https://solana.com/docs/rpc), [Anchor](https://www.anchor-lang.com/docs) | Supplied account/IDL/transaction/source inspection; optional finite RPC reads |
+| TRON | [Developer docs](https://developers.tron.network/docs), [permissions](https://developers.tron.network/docs/multi-signature), [java-tron](https://github.com/tronprotocol/java-tron) | Supplied address/permission/transaction/source inspection; no Java node runtime bundled |
+| Cosmos / CosmWasm | [Cosmos SDK](https://docs.cosmos.network/), [CosmWasm](https://cosmwasm.cosmos.network/) | Supplied profile/contract/Wasm/source inspection; no Go/Rust compilation |
+| IBC / CometBFT | [IBC specifications](https://github.com/cosmos/ibc), [CometBFT](https://docs.cometbft.com/) | Supplied observations and finite provider reads; no light-client or consensus verification |
+| WebAssembly | [Core specification](https://webassembly.github.io/spec/core/) | Bounded static section parser; not a complete validator, runtime or decompiler |
 
 ## Licenses and exclusions
 

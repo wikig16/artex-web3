@@ -18,6 +18,12 @@ export const HOST_OUTPUT = '---\n'
   + '---\n'
   + '# Instructions\n\nKeep raw: \' and "quoted".\nSecond line.\n';
 
+// server_mgmt.go:1004-1017: every value except the empty string is masked.
+export function maskHostEnv(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).map(([key, text]) => [key, text === '' ? '' : '••••••••']));
+}
+
 // Separate source-derived Go builder projection, used only by the HTTP mock.
 export function renderHostScaffold(body) {
   function yaml(value) {

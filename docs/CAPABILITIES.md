@@ -1,17 +1,19 @@
 # Capability inventory and claim limits
 
-This matrix describes the extraction preview's implemented interfaces, not completed coverage of any real protocol. A module being listed, an executable existing or a mock test passing is not a successful authorized audit. Start with [architecture](<ARCHITECTURE.md>) and [module runtime contracts](<MODULES.md>).
+This matrix describes the **v0.2.0 installable capability addon** interfaces, not completed coverage of any real protocol. A listed module, existing executable or passing mock is not an authorized audit result. The [implementation ledger](<IMPLEMENTATION-STATUS.md>) distinguishes input facts, structural results, heuristics and unsupported review claims. Start with [architecture](<ARCHITECTURE.md>) and [module contracts](<MODULES.md>).
 
 ## Counting the inventory correctly
 
-- **15 singleton modules × 1 tool = 15**.
-- **4 configured EVM RPC instances × 6 tools = 24**; the instances share one source implementation.
+- **15 retained singleton modules × 1 tool = 15**.
+- **4 new offline review modules = 18 tools**: Solana 5, TRON 5, Cosmos 6, node review 2.
+- **4 configured EVM RPC instances × 6 tools = 24**; they share one implementation.
+- **4 optional chain RPC instances × 1 tool = 4**; one chain-specific finite operation tool each.
 - **1 external online Playwright MCP module × 25 allowlisted tools = 25**.
-- Total: **20 logical backend modules / 64 backend tools**. The model sees only the gateway's **3** schemas: `catalog`, `describe`, `execute`.
+- Total: **28 logical backend modules / 86 backend tools**. The model still sees only **3** gateway schemas: `catalog`, `describe`, `execute`.
 
-This is the full catalog's expected allowlist, not a promise that all tools are enabled/discovered. The default generated registry contains only **9 offline modules / 9 tools**. An online browser dependency can expose a different set; only registered and actually discovered tools are callable. Test counts, source-directory counts and registered-module counts are different quantities.
+This is the full catalog's expected allowlist, not a promise that all tools are enabled/discovered. The default generated registry contains **13 offline modules / 27 tools** (the retained nine plus the four new supplied-data modules). An online browser dependency can expose a different set; only registered and actually discovered tools are callable. Test counts, source-directory counts and registered-module counts are different quantities.
 
-## Fifteen singleton modules
+## Fifteen retained singleton modules
 
 | Logical module | Tool | Implemented behavior | Essential limitations / implementation |
 | --- | --- | --- | --- |
@@ -31,9 +33,33 @@ This is the full catalog's expected allowlist, not a promise that all tools are 
 | `web3_rpc_compare` | `compare_observations` | Compares supplied context-compatible chain/block/code/storage observations | Agreement is not authenticity/independence; incompatible/missing context is unknown. [comparison](<../modules/web3-rpc-compare/compare.js>) |
 | `web3_browser_offline` | `render_html` | Renders supplied HTML/scripts with external network isolated on Linux | Not live URL/login/wallet state; limited main-document text, no complete accessibility/iframe coverage. [server](<../modules/web3-browser-offline/server.mjs>), [worker](<../modules/web3-browser-offline/worker.cjs>) |
 
-The default nine are `web3_offline`, `web3_economics`, `web3_evidence`, `web3_proxy`, `web3_risk`, `web3_flow`, `web3_state_fixture`, `web3_fixture_bridge`, `web3_rpc_compare`. Offline describes their implementation's lack of network operations; it is not a global host egress policy.
+The retained default nine are `web3_offline`, `web3_economics`, `web3_evidence`, `web3_proxy`, `web3_risk`, `web3_flow`, `web3_state_fixture`, `web3_fixture_bridge`, `web3_rpc_compare`. Offline describes their implementation's lack of network operations; it is not a global host egress policy.
 
-## Four read-only RPC instances
+## Four new offline review modules
+
+| Logical module | Raw tool names | Implemented authority / limits |
+| --- | --- | --- |
+| `web3_solana` | `inspect_solana_account`, `inspect_anchor_idl`, `inspect_solana_transaction`, `review_solana_source`, `compare_solana_observations` | Supplied account/IDL/transaction structure, located Rust heuristics and compatible comparison. No chain fetch, signature/PDA/curve proof, SBF execution, compiler/fuzz or deployed-source equivalence. [tools](<../modules/web3-solana/tools.mjs>) |
+| `web3_tron` | `inspect_tron_address`, `review_tron_permissions`, `inspect_tron_transaction`, `review_tvm_source`, `compare_tron_observations` | Supplied Base58Check/hex, threshold/weight/mask and transaction facts; located source heuristics. No effective account/permission proof, TVM execution or real energy estimate. [tools](<../modules/web3-tron/tools.mjs>) |
+| `web3_cosmos` | `inspect_cosmos_profile`, `inspect_cosmwasm_contract`, `inspect_wasm_artifact`, `review_cosmos_source`, `inspect_ibc_observation`, `compare_cosmos_observations` | Supplied profile/contract/Bech32/Wasm/IBC facts, located Go/Rust heuristics and exact-denom comparisons. Wasm parsing is bounded, validity remains unknown; no Wasm execution, ICS23/light-client or consensus verification. [schemas](<../modules/web3-cosmos/schemas.mjs>) |
+| `web3_node_review` | `inspect_node_configuration`, `compare_node_observations` | Structured sanitized declarations and exposure/limit candidates. No raw-file discovery, probe, peer/credential/load test or effective runtime proof. Public read-only RPC/CORS/missing input alone is not a vulnerability. [tools](<../modules/web3-node-review/tools.mjs>) |
+
+These are Node built-in offline computations, enabled by default. Their source/configuration review is **heuristic**, not a deep audit. Comparisons operate only on supplied context; agreement does not authenticate origin, ownership, chain state or independence. Missing records are unobserved, not zero or verified deletion. Read [exact inputs and parser coverage](<MODULES.md>) before use.
+
+## Four optional chain RPC instances
+
+| Instance | Raw tool | Finite operations |
+| --- | --- | --- |
+| `web3_solana_rpc` | `solana_rpc_read` | Balance/account metadata, multiple accounts, token balance, signatures/status, slot/height/latest blockhash and transaction metadata |
+| `web3_tron_rpc` | `tron_rpc_read` | Account, contract, transaction info and a bounded recent-block list; `wallet` or default `walletsolidity` view |
+| `web3_cosmos_rpc` | `cosmos_rpc_read` | Node info, block, balances, account, contract info and code info over fixed Cosmos REST routes |
+| `web3_comet_rpc` | `comet_rpc_read` | `status`, `block`, `commit`, bounded `validators`, `abci_info` |
+
+All four are **default off**. Their [shared backend](<../modules/web3-chain-rpc/tools.mjs>) exposes only one chain-specific tool per instance. It selects fixed read requests from a finite `operation` enum; callers cannot supply an endpoint, arbitrary method/path, headers, query or body. Administrator `chainRpc.<id>.endpoint` is public HTTPS root-only with no userinfo/query/fragment; explicit ports are allowed. DNS/IP, TLS, redirect and size/deadline checks are transport controls, not proof of authorization or chain truth. Results are bounded/sanitized provider observations and unsafe JSON integers are preserved as decimal strings.
+
+No signing, writes, broadcast, simulation, subscriptions, P2P or arbitrary HTTP module is added. A Comet commit or finalized-provider label is not locally verified consensus/finality. A transaction/history selector is not a complete historical replay or archive guarantee.
+
+## Four retained read-only EVM RPC instances
 
 | Instance | Expected chain ID | Shared implementation |
 | --- | --- | --- |
@@ -60,10 +86,10 @@ Windows can perform local configuration and supported pure-JavaScript/mock work,
 
 ## Explicitly incomplete or absent
 
-- Full-chain/non-EVM coverage, full Solidity project/dependency/compiler support, general symbolic analysis and continuous monitoring.
+- Complete chain coverage, deep Solana/TRON/Cosmos program/runtime audits, VM/validator fuzzing, consensus analysis, full Solidity project/dependency/compiler support, general symbolic analysis and continuous monitoring.
 - An authenticated historical fork, automatic RPC historical cross-checking, state-root/block-hash proofs or reconstructed missing state. The fixture/bridge path is a **partial synthetic snapshot**.
 - Complete MEV search, order-book/AMM/flash-liquidity simulation, liquidation paths, external exchange/API state and full economic attack validation.
-- Automatic task-level evidence acquisition/storage, tamper-proof provenance, automatic cross-layer edge inference or proof that input assertions are true. Experimental evidence-store/browser-capture components are not part of this 20-module inventory.
+- Automatic task-level evidence acquisition/storage, tamper-proof provenance, automatic cross-layer edge inference or proof that input assertions are true. Experimental evidence-store/browser-capture components are not part of this release inventory.
 - A universal hard policy over host Bash, other MCP servers, files, networks, wallet actions or administrator configuration.
 - Verified end-to-end autonomous model auditing of a real target, or a guarantee that tests discover all vulnerabilities. Historical deployment experiments are not current checkout tests.
 
@@ -71,4 +97,4 @@ Windows can perform local configuration and supported pure-JavaScript/mock work,
 
 Separate four levels: static source/config checks; local mock/protocol regression; real toolchain/browser/OS integration on a named authorized host; authorized target/business analysis. Passing an earlier level does not establish the next. Cite actual command, environment, result and omitted coverage. A timeout, skipped platform case, truncated output or no properties exercised is not a successful target check.
 
-Methodology: [URL workflow](<../skills/web3-url-workflow/SKILL.md>), [evidence review](<../skills/web3-evidence-audit/SKILL.md>), [economic review](<../skills/web3-economic-review/SKILL.md>). External protocol/tool references: [provenance](<PROVENANCE.md>).
+Seven advisory methods: [URL workflow](<../skills/web3-url-workflow/SKILL.md>), [evidence review](<../skills/web3-evidence-audit/SKILL.md>), [economic review](<../skills/web3-economic-review/SKILL.md>), [Solana](<../skills/solana-program-review/SKILL.md>), [TRON](<../skills/tron-contract-review/SKILL.md>), [Cosmos](<../skills/cosmos-chain-review/SKILL.md>), [node/RPC](<../skills/chain-node-rpc-review/SKILL.md>). External protocol/tool references: [provenance](<PROVENANCE.md>).

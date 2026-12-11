@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:artex-web3:config:v1",
+  "$id": "urn:artex-web3:config:v2",
   "title": "ARTEX Web3 strict operator configuration",
+  "description": "Generated from fixed module definitions; runtime validation remains authoritative. Version 1 is backwards compatible; version 2 is optional.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -9,14 +10,17 @@
   ],
   "properties": {
     "version": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "nodeAbsolute": {
       "type": "string",
       "minLength": 1,
       "maxLength": 4096,
       "format": "absolute-local-path",
-      "description": "Absolute Node executable named node or node.exe; omitted uses process.execPath. No arbitrary command."
+      "description": "Absolute Node executable named node or node.exe; omitted uses process.execPath."
     },
     "modules": {
       "type": "object",
@@ -57,6 +61,38 @@
         "web3_rpc_compare": {
           "type": "boolean",
           "default": true
+        },
+        "web3_solana": {
+          "type": "boolean",
+          "default": true
+        },
+        "web3_tron": {
+          "type": "boolean",
+          "default": true
+        },
+        "web3_cosmos": {
+          "type": "boolean",
+          "default": true
+        },
+        "web3_node_review": {
+          "type": "boolean",
+          "default": true
+        },
+        "web3_solana_rpc": {
+          "type": "boolean",
+          "default": false
+        },
+        "web3_tron_rpc": {
+          "type": "boolean",
+          "default": false
+        },
+        "web3_cosmos_rpc": {
+          "type": "boolean",
+          "default": false
+        },
+        "web3_comet_rpc": {
+          "type": "boolean",
+          "default": false
         },
         "web3_discovery": {
           "type": "boolean",
@@ -108,15 +144,13 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 4096,
-      "format": "absolute-local-path",
-      "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+      "format": "absolute-local-path"
     },
     "web3BrowserRoot": {
       "type": "string",
       "minLength": 1,
       "maxLength": 4096,
-      "format": "absolute-local-path",
-      "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+      "format": "absolute-local-path"
     },
     "rpc": {
       "type": "object",
@@ -131,9 +165,10 @@
           "properties": {
             "endpoint": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 4096,
               "format": "public-https-rpc-endpoint",
-              "description": "Explicit public DNS HTTPS endpoint; no literal IP, auth, fragment or nonstandard port. Configuration never performs DNS/network. Backend independently validates public DNS on each request."
+              "description": "Public DNS HTTPS endpoint, no literal IP, credentials, fragment or nonstandard port. No DNS or requests during configuration."
             }
           }
         },
@@ -146,9 +181,10 @@
           "properties": {
             "endpoint": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 4096,
               "format": "public-https-rpc-endpoint",
-              "description": "Explicit public DNS HTTPS endpoint; no literal IP, auth, fragment or nonstandard port. Configuration never performs DNS/network. Backend independently validates public DNS on each request."
+              "description": "Public DNS HTTPS endpoint, no literal IP, credentials, fragment or nonstandard port. No DNS or requests during configuration."
             }
           }
         },
@@ -161,9 +197,10 @@
           "properties": {
             "endpoint": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 4096,
               "format": "public-https-rpc-endpoint",
-              "description": "Explicit public DNS HTTPS endpoint; no literal IP, auth, fragment or nonstandard port. Configuration never performs DNS/network. Backend independently validates public DNS on each request."
+              "description": "Public DNS HTTPS endpoint, no literal IP, credentials, fragment or nonstandard port. No DNS or requests during configuration."
             }
           }
         },
@@ -176,9 +213,80 @@
           "properties": {
             "endpoint": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 4096,
               "format": "public-https-rpc-endpoint",
-              "description": "Explicit public DNS HTTPS endpoint; no literal IP, auth, fragment or nonstandard port. Configuration never performs DNS/network. Backend independently validates public DNS on each request."
+              "description": "Public DNS HTTPS endpoint, no literal IP, credentials, fragment or nonstandard port. No DNS or requests during configuration."
+            }
+          }
+        }
+      }
+    },
+    "chainRpc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "web3_solana_rpc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "public-https-chain-rpc-endpoint",
+              "description": "Operator-selected public DNS HTTPS origin, root path only, no userinfo/query/fragment. Explicit valid port allowed. No DNS or requests during configuration."
+            }
+          }
+        },
+        "web3_tron_rpc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "public-https-chain-rpc-endpoint",
+              "description": "Operator-selected public DNS HTTPS origin, root path only, no userinfo/query/fragment. Explicit valid port allowed. No DNS or requests during configuration."
+            }
+          }
+        },
+        "web3_cosmos_rpc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "public-https-chain-rpc-endpoint",
+              "description": "Operator-selected public DNS HTTPS origin, root path only, no userinfo/query/fragment. Explicit valid port allowed. No DNS or requests during configuration."
+            }
+          }
+        },
+        "web3_comet_rpc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "endpoint"
+          ],
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "public-https-chain-rpc-endpoint",
+              "description": "Operator-selected public DNS HTTPS origin, root path only, no userinfo/query/fragment. Explicit valid port allowed. No DNS or requests during configuration."
             }
           }
         }
@@ -192,29 +300,25 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
         },
         "FOUNDRY_SOLC": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
         },
         "FOUNDRY_BWRAP": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
         },
         "FOUNDRY_PRLIMIT": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
         }
       }
     },
@@ -232,38 +336,443 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
         },
         "executablePath": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
         },
         "browsersPath": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
-        },
-        "proxy": {
-          "type": "string",
-          "maxLength": 4096,
-          "format": "browser-proxy-url",
-          "description": "Optional HTTP(S)/SOCKS5 proxy without auth, path, fragment or query; not an all-egress guard."
+          "format": "absolute-local-path"
         },
         "workDir": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
-          "format": "absolute-local-path",
-          "description": "Runtime requires a fully qualified absolute path for the current native platform; no control characters."
+          "format": "absolute-local-path"
+        },
+        "proxy": {
+          "type": "string",
+          "maxLength": 4096,
+          "format": "credential-free-browser-proxy"
         }
       }
     }
   },
-  "$comment": "Executable builtin validation in lib/config.mjs is authoritative; formats and conditional module prerequisites are enforced there. Advisory schema does not establish host policy enforcement."
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_ethereum": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_ethereum"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "rpc"
+        ],
+        "properties": {
+          "rpc": {
+            "required": [
+              "web3_ethereum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_bsc": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_bsc"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "rpc"
+        ],
+        "properties": {
+          "rpc": {
+            "required": [
+              "web3_bsc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_base": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_base"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "rpc"
+        ],
+        "properties": {
+          "rpc": {
+            "required": [
+              "web3_base"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_arbitrum": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_arbitrum"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "rpc"
+        ],
+        "properties": {
+          "rpc": {
+            "required": [
+              "web3_arbitrum"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_solana_rpc": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_solana_rpc"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "chainRpc"
+        ],
+        "properties": {
+          "chainRpc": {
+            "required": [
+              "web3_solana_rpc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_tron_rpc": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_tron_rpc"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "chainRpc"
+        ],
+        "properties": {
+          "chainRpc": {
+            "required": [
+              "web3_tron_rpc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_cosmos_rpc": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_cosmos_rpc"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "chainRpc"
+        ],
+        "properties": {
+          "chainRpc": {
+            "required": [
+              "web3_cosmos_rpc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_comet_rpc": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_comet_rpc"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "chainRpc"
+        ],
+        "properties": {
+          "chainRpc": {
+            "required": [
+              "web3_comet_rpc"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_solidity": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_solidity"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "toolchainRoot"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_project_solidity": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_project_solidity"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "toolchainRoot"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_medusa": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_medusa"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "toolchainRoot"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_browser_offline": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_browser_offline"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "web3BrowserRoot"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_browser": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_browser"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "required": [
+          "onlineBrowser"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "web3_foundry": {
+                "const": true
+              }
+            },
+            "required": [
+              "web3_foundry"
+            ]
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "toolchainRoot"
+            ]
+          },
+          {
+            "required": [
+              "env"
+            ],
+            "properties": {
+              "env": {
+                "required": [
+                  "FOUNDRY_FORGE",
+                  "FOUNDRY_SOLC"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

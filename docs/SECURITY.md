@@ -8,7 +8,7 @@ A configured tool name means the operator allowed the gateway to route to it. It
 
 Default to supplied material and local/synthetic testing. Real wallet signing, transaction broadcast, account-changing actions, production load tests and other writes require explicit per-action authorization under the host's actual permission system. The RPC wrapper exposes no signing/broadcast method, but browsers and host tools can still cause side effects. GET requests can also change remote state.
 
-**Skills are advisory methodology, not hard policy.** Neither the three skill texts nor `web3_lazy` control ARTEX/other-host Bash, files, other MCP servers, external commands, network access or the operator. A scope JSON document or a browser proxy flag is not a system-enforced permission boundary. If the host allows a bypass, this repository cannot revoke it.
+**Skills are advisory methodology, not hard policy.** Neither the seven skill texts nor `web3_lazy` control ARTEX/other-host Bash, files, other MCP servers, external commands, network access or the operator. A scope JSON document or a browser proxy flag is not a system-enforced permission boundary. If the host allows a bypass, this repository cannot revoke it.
 
 ## 2. Keep the administrator configuration trusted
 
@@ -42,7 +42,8 @@ Normal shutdown attempts owned process-group/tree cleanup. EOF cancellation can 
 | --- | --- | --- |
 | Pure supplied-JSON modules | No network operations in their implementation | Host account/files/network remain governed by the host; no OS-level no-network claim |
 | Static discovery | One HTTPS 443 GET, no redirect, public-address DNS checking and IP-bound connection | Authorization, provider/content trust and independent egress defense; not arbitrary private targets |
-| RPC | Operator endpoint, HTTPS/public-address checks, fixed six read-only methods | Expected chain validation, archive/finality/authenticity, secrets and egress policy |
+| EVM RPC | Operator endpoint, HTTPS/public-address checks, fixed six read-only methods | Expected chain validation, archive/finality/authenticity, secrets and egress policy |
+| Solana/TRON/Cosmos REST/CometBFT RPC | Default off; one fixed finite-operation read tool per instance, administrator endpoint, bounded public HTTPS transport | Provider responses are observations; no proof of chain identity, signatures, consensus, finality, historical completeness or effective node exposure |
 | Offline browser/native tools | Linux namespaces and fixed wrappers when their real prerequisites work | Kernel/tool trust, resource quotas, permission checks and actual target-host verification |
 | Online browser | Fixed launcher options, isolated profile and configured proxy where supplied | **No proven exact-origin or all-traffic forced-proxy policy**; verify DNS, UDP/QUIC, loopback, redirects, downloads and browser internals separately |
 
@@ -58,11 +59,13 @@ Per-process RLIMIT_AS/CPU/file-size limits and UID-shared RLIMIT_NPROC are **not
 
 ## 7. ARTEX installation and uninstall are conservative
 
-Use [plan-first installation](<INSTALL-ARTEX.md>) against an explicitly chosen compatible management API. Compare the actual fingerprint immediately before an explicitly confirmed apply. Default scope is Worker/Pentest plus the three skills and `web3_lazy`; models/providers/defaults, role prompts, other agents, existing bindings, PATH and service configuration must not be rewritten.
+Use [plan-first installation](<INSTALL-ARTEX.md>) against an explicitly chosen compatible management API. Compare the actual fingerprint immediately before an explicitly confirmed apply. Default scope is Worker/Pentest plus the seven methods (or an explicit skill-name subset) and `web3_lazy`; models/providers/defaults, role prompts, other agents, existing bindings, PATH and service configuration must not be rewritten.
 
-The reference API masks **all MCP env values**, including WEB3_REGISTRY_FILE. Therefore an existing `web3_lazy` cannot be proven equivalent from GET output: the installer reports conflict rather than silently reusing or overwriting it. On uninstall, unverifiable gateway records and their MCP bindings are retained for manual review. Only receipt/hash-verified, safely removable additions may be removed automatically. This is not a universal one-click rollback promise. A legacy live configuration requires an operator-reviewed migration; no live API/business validation is implied by mock installer tests.
+The new gateway record uses public `--registry <absolute-path>` arguments and explicit `env: {}`. Exact command/args/empty-env readback can be reused without claiming ownership, and owned resources can be verified before removal. The reference API still masks nonempty MCP env values: an older env-based gateway remains a conflict requiring manual migration, not an automatic overwrite. Uninstall touches receipt-verified owned additions; foreign references can require retaining a resource. Upgrade is limited to complete receipts and matching current owned state, rejects drift/partial state, and does not overwrite reused/foreign resources, models or prompts. There is no silent force, automatic rollback or universal one-click cleanup promise. Mock installer checks do not establish live API/business verification.
 
 ## 8. Evidence and test claims
+
+The new Solana/TRON/Cosmos/node tools process supplied records and bounded source/configuration patterns only. Address checksums, IDLs, Wasm headers/sections, permission arithmetic and declared context do not authenticate chain state, ownership, deployed source or consensus. Pattern findings remain heuristic candidates; public read-only RPC, wildcard CORS or missing input alone is not a confirmed vulnerability. They add no compiler/runtime/fuzzing, historical replay, peer scanning or IBC proof verification. See the [implementation ledger](<IMPLEMENTATION-STATUS.md>).
 
 Graph/flow tools process explicit input and do not provide task-level evidence persistence, source authentication or automatic cross-layer proof. State-fixture checksums and generated Foundry reads establish only consistency of submitted **partial synthetic state**, not a historical fork, state root or real exploit. Economic arithmetic does not include all market/MEV/liquidation conditions.
 
@@ -70,4 +73,4 @@ Separate configuration/static checks, mock protocol tests, real native/browser i
 
 ## Reporting a repository security concern
 
-Do not post live keys, wallet data, production captures or a working third-party-target exploit in a public report. Provide a minimal synthetic/local reproduction, exact component/version, prerequisites, expected/actual behavior and affected boundary. If private reporting is unavailable, ask the repository maintainers for a safe channel before disclosing sensitive details. No dedicated private reporting address is asserted by this preview.
+Do not post live keys, wallet data, production captures or a working third-party-target exploit in a public report. Provide a minimal synthetic/local reproduction, exact component/version, prerequisites, expected/actual behavior and affected boundary. If private reporting is unavailable, ask the repository maintainers for a safe channel before disclosing sensitive details. No dedicated private reporting address is asserted by this release.

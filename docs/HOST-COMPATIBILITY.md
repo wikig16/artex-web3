@@ -4,7 +4,7 @@ This is an external stdio MCP capability pack, not a native plugin for every age
 
 ## Runtime baseline
 
-Use **native Node.js 24 LTS+** for the repository CLI/gateway and local checks; individual modules retain their explicit supported-release constraints. The root [package metadata](<../package.json>) is the repository baseline. A host's embedded older Node or a command merely named `node` is not proof of a compatible executable. Supply the actual absolute executable when creating MCP configuration.
+Use **native Node.js 24.x or 26.x** for the repository CLI/gateway and local checks; individual modules retain their explicit supported-release constraints. The root [package metadata](<../package.json>) is the repository baseline. A host's embedded older Node or a command merely named `node` is not proof of a compatible executable. Supply the actual absolute executable when creating MCP configuration.
 
 No Docker, WSL or virtual machine is used or required by the offline workflow. Do not start one to bypass a platform failure. No replacement ARTEX service or browser is started by local catalog/configuration/doctor checks. Third-party compilers, fuzzers, browsers and packages must be provisioned explicitly; the repository is not an all-dependencies installer.
 
@@ -13,7 +13,7 @@ No Docker, WSL or virtual machine is used or required by the offline workflow. D
 | Operation | Native Windows | Native Linux | macOS / other |
 | --- | --- | --- | --- |
 | Read docs, local catalog and configuration generation | Supported JavaScript path with Node baseline | Supported JavaScript path with Node baseline | Portability not independently established; inspect actual results |
-| Gateway plus pure supplied-JSON modules | Native process/stdio implementation and mock tests | Native process/stdio implementation; verify actual tests | POSIX behavior exists, but no blanket tested-support claim |
+| Gateway plus supplied-JSON Solana/TRON/Cosmos/node and retained offline modules | Native process/stdio implementation and mock tests | Native process/stdio implementation; verify actual tests | POSIX behavior exists, but no blanket tested-support claim |
 | Static HTTPS/RPC wrapper | Code is portable; networking is opt-in, not default validation | Same; real TLS/provider behavior needs authorized verification | No end-to-end support claim |
 | Slither, project Solidity, Foundry, Medusa | **Not supported for real execution**; no Linux sandbox fallback | Requires trusted toolchain/layout, libraries, bwrap/prlimit/namespaces and module-specific utilities | Not supported by the shipped Linux isolation wrappers |
 | Offline HTML/Chromium renderer | **Not supported for real execution** | Requires external Playwright/matching Chromium, nested sandbox support and protected lock/root | Not supported by the shipped Linux isolation wrapper |
@@ -24,17 +24,15 @@ Native execution failure must remain a failure. Do not disable Chromium sandboxi
 
 ## Generic stdio MCP hosts
 
-A compatible host must be able to start one stdio server with an explicit command, argument array and environment, support MCP **2024-11-05** lifecycle/tool calls, and keep the session alive for browser state where needed. The [gateway](<../gateway/src/cli.mjs>) exposes only `catalog`, `describe`, `execute`; `describe` supplies actual backend schemas, not all 64 schemas at host startup.
+A compatible host must be able to start one stdio server with an explicit command, argument array and environment, support MCP **2024-11-05** lifecycle/tool calls, and keep the session alive for browser state where needed. The [gateway](<../gateway/src/cli.mjs>) exposes only `catalog`, `describe`, `execute`; `describe` supplies actual backend schemas, not every backend schema at host startup.
 
 The portable server configuration shape is:
 
 ```json
 {
   "command": "<absolute-node-executable>",
-  "args": ["--max-old-space-size=256", "<absolute-repo>/gateway/src/cli.mjs"],
-  "env": {
-    "WEB3_REGISTRY_FILE": "<absolute-private-registry.json>"
-  }
+  "args": ["--max-old-space-size=256", "<absolute-repo>/gateway/src/cli.mjs", "--registry", "<absolute-private-registry.json>"],
+  "env": {}
 }
 ```
 
@@ -42,7 +40,7 @@ The outer host-specific JSON wrapper, executable path syntax, process permission
 
 Hosts may prefix MCP tools differently. Discover the actual three tool identifiers rather than copying a host-specific wrapper name. Returned backend full names must be passed unchanged to `execute`; the gateway handles raw-name forwarding. A host with a shorter tool timeout can stop waiting before gateway/backend work settles; do not misinterpret that as no effect or safely replay it.
 
-A generic MCP host may not read [SKILL frontmatter](<../skills/web3-url-workflow/SKILL.md>) or understand `mcps: web3_lazy`. The installer is ARTEX-specific; other hosts need explicit operator setup of both MCP and skill/method loading. Merely copying the skill folder does not register a tool or guarantee any policy enforcement. No native integration with DSH, Codex, Claude Code or another named product is asserted by this preview.
+A generic MCP host may not read [SKILL frontmatter](<../skills/web3-url-workflow/SKILL.md>) or understand `mcps: web3_lazy`. The installer is ARTEX-specific; other hosts need explicit operator setup of both MCP and skill/method loading. Merely copying the skill folder does not register a tool or guarantee any policy enforcement. No native integration with DSH, Codex, Claude Code or another named product is asserted by this addon.
 
 ## ARTEX-specific compatibility
 
@@ -52,16 +50,16 @@ Default binding intent:
 
 | ARTEX role / entry | New skills | New MCP binding | Model/provider change |
 | --- | --- | --- | --- |
-| Worker | The three repository methods | `web3_lazy` only | None |
-| Pentest | The three repository methods | `web3_lazy` only | None |
+| Worker | Seven repository methods by default; explicit skill-name subset optional | `web3_lazy` only | None; inherit host policy |
+| Pentest | Seven repository methods by default; explicit skill-name subset optional | `web3_lazy` only | None; inherit host policy |
 | Auto / Main / Planner / Reporter | None | None | None |
 | Standalone dispatch entry | None | None | None |
 
 Existing role prompts and tools are not replaced or copied. The extension neither chooses a model/provider nor writes a model ID or hidden environment override. Model inheritance, task spawning and caller-attachment handoff are host features; the documented repaired deployment behavior is not silently installed by this package. With a sandbox mode that refuses panel-side stdio discovery, inspect the actual host error; do not change sandbox policy or relocate execution based on an assumption.
 
-The API masks all MCP env values. An existing `web3_lazy` is consequently a conflict rather than a safely reusable match, and uninstall retains unverifiable gateway/MCP bindings for manual review. Legacy configuration requires a reviewed migration; do not promise a full automatic rollback. Plans contact the chosen management API using GET; apply/uninstall writes require a matching confirmation. They are not part of a no-network repository check.
+The API masks nonempty MCP env values. The v0.2.0 gateway configuration therefore puts the absolute registry path in public `--registry` arguments and uses explicit `env: {}`. An exact public match can be reused without claiming ownership; receipt-owned records can be read back before deletion. Older env-based records stay conflicts requiring manual migration. Upgrade/uninstall operate only on verified owned additions, reject drift or incomplete receipts, and retain resources required by foreign bindings. Do not promise full automatic rollback. Plans contact the selected management API using GET; writes require the matching operation plan and confirmation. They are not part of a no-network repository check.
 
-Paths in a registry describe the **backend execution host**, not the client laptop by implication. Confirm where ARTEX starts stdio children and where source/tools actually reside before using the installer. A local file existing says nothing about a remote host's filesystem. The package does not copy toolchains or repository files to a remote host.
+Paths in a registry describe the **backend execution host**, not the client laptop by implication. Confirm where ARTEX starts stdio children and where source/tools actually reside before using the installer. A local file existing says nothing about a remote host's filesystem. The package does not copy toolchains or repository files to a remote host. Extract the source bundle on the intended host, then run configure → doctor → install plan → explicitly reviewed apply/readback there. A configured bundle includes host MCP configuration and registry, but its absolute paths are not portable to arbitrary remote hosts. Moving the source or changing execution accounts requires regenerating and checking configuration. Hash-manifest/archive checks establish selected-byte integrity, not publisher signature, tool installation or runtime compatibility.
 
 ## What local validation does and does not establish
 

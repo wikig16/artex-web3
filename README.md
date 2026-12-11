@@ -1,129 +1,112 @@
 # ARTEX Web3
 
-[English](<README.en.md>) · [能力与限制](<docs/CAPABILITIES.md>) · [架构](<docs/ARCHITECTURE.md>) · [ARTEX 接入](<docs/INSTALL-ARTEX.md>)
+[English](<README.en.md>) · [实现状态](<docs/IMPLEMENTATION-STATUS.md>) · [能力与限制](<docs/CAPABILITIES.md>) · [ARTEX 安装](<docs/INSTALL-ARTEX.md>)
 
-**状态：现有 Web3 扩展的源码抽取预览（extraction preview），不是 ARTEX 官方发行、宿主原生插件或已通过真实协议审计的产品。** 本仓库将按需 MCP 网关、已存在的后端包装器和三项方法技能整理为可阅读、可配置的独立源码。它不复制 ARTEX、Norma、模型账号、数据库、历史任务或用户证据，也不捆绑第三方可执行文件。
+**v0.2.0：可安装的 ARTEX Web3 能力附属包（installable capability addon）。** 它提供按需 MCP gateway、后端实现、七项方法技能、配置/诊断 CLI 和计划优先的安装/升级/卸载流程。默认即可运行纯 Node 离线审查；RPC、原生分析器和浏览器需要操作员另行启用、准备依赖。它是独立附属包，不是 ARTEX 官方发行或完整链审计产品。
 
-## 能做什么
+本轮增加的是 **Solana/TRON/Cosmos/node 的输入事实检查、有限结构解析、源码/配置启发式与比较**。研究规划“158”不等于已实现 158 项；[实现账本](<docs/IMPLEMENTATION-STATUS.md>)逐项列出 implemented / input fact / heuristic / unsupported 合同。没有新增深度程序审计、非 EVM 编译/执行/fuzz、历史重放、共识或 IBC 证明验证。
 
-面向明确授权的 Web3 / DeFi 分析：从 HTTPS URL 或已提供的材料发现候选，分别整理页面/API/链/合约证据，按需进行只读 EVM 查询、受限 Solidity 分析、离线测试与显式参数的经济情景计算。工具输出不是安全结论。
+## 能力和数量
 
-- **20 个逻辑后端模块，64 个后端工具**：15 个单工具模块 + 4 个 RPC 实例 × 每实例 6 个工具 + 1 个在线浏览器模块的 25 个工具。RPC 实例共享一份实现，不能按源码目录数计算。
-- **模型侧只有 3 个网关入口**：`catalog` → `describe` → `execute`。不是每轮向模型注入 64 个 schema，也不是绑定 20 个 eager MCP 服务。
-- **3 项方法技能**：[URL 工作流](<skills/web3-url-workflow/SKILL.md>)、[证据审计](<skills/web3-evidence-audit/SKILL.md>)、[经济评估](<skills/web3-economic-review/SKILL.md>)，均声明 `mcps: web3_lazy`。
-- 默认 ARTEX 接入范围只有 **Worker / Pentest**：增量绑定 3 项技能和 `web3_lazy`；Auto、Main、Planner、Reporter 及独立入口不绑定 Web3 技能或 MCP。保留原有配置，不固定模型，不替换原角色提示词，不覆盖通用 PATH。
+| 范围 | 当前固定目录 | 默认行为 |
+| --- | --- | --- |
+| 原有能力 | 保留 EVM 只读 RPC、受限 Solidity/Foundry/Medusa、discovery、evidence/flow、经济计算、synthetic fixtures、浏览器接口 | 原九个纯离线模块默认启用；原生/网络依赖仍可选 |
+| 新增离线 | `web3_solana` 5 工具、`web3_tron` 5、`web3_cosmos` 6、`web3_node_review` 2 | 四个逻辑 ID 默认启用，输入由调用者提供 |
+| 新增 RPC | `web3_solana_rpc`、`web3_tron_rpc`、`web3_cosmos_rpc`、`web3_comet_rpc` | 默认关闭；每实例一个 chain-specific 有限 operation 只读工具 |
+| 完整后端目录 | **28 个逻辑实例 / 86 个工具** | 默认 **13 个离线实例 / 27 个工具** |
+| 模型侧 gateway | `catalog` → `describe` → `execute` | 始终只有 **3 个入口 schema** |
 
-**64 是配置目录的预期上限，不是每台主机已经可用或已经验证的工具数量。** 外置浏览器版本、已配置模块、实际 `tools/list` 和 registry 许可决定可调用交集。完整清单与实现入口见[模块文档](<docs/MODULES.md>)和[能力矩阵](<docs/CAPABILITIES.md>)。
+86 是完整配置目录的允许数量，不是每台主机已安装/已运行的工具数。实际可调用集合由启用模块、依赖、registry allowlist 和实际 `tools/list` 共同决定。详细名称、schema 和限制见[能力矩阵](<docs/CAPABILITIES.md>)及[模块合同](<docs/MODULES.md>)。
 
-## 仓库结构
+七项方法包括原有 [URL workflow](<skills/web3-url-workflow/SKILL.md>)、[evidence review](<skills/web3-evidence-audit/SKILL.md>)、[economic review](<skills/web3-economic-review/SKILL.md>)，加 [Solana](<skills/solana-program-review/SKILL.md>)、[TRON](<skills/tron-contract-review/SKILL.md>)、[Cosmos](<skills/cosmos-chain-review/SKILL.md>)、[node/RPC](<skills/chain-node-rpc-review/SKILL.md>)。均为 advisory method，声明 `mcps: web3_lazy`，不是宿主 hard policy。
 
-```text
-bin/ + lib/          配置、目录与 stat-only 诊断 CLI
-gateway/             按需 stdio MCP 网关及协议测试
-modules/             实际后端实现与工具契约
-skills/              URL、证据、经济评估方法
-integrations/artex/  计划优先的 ARTEX 管理 API 安装器
-config/ + schemas/   默认/可选配置、工具清单与格式定义
-presets/ + prompts/  可选专用入口的人工参考
-docs/ + toolchains/  架构、能力、安装、安全和外部依赖说明
-provenance/          来源版本标签及源文件摘要
-test/ + scripts/     离线回归、配置验证与端到端 MCP 演练
-```
+## 从源包到离线可运行配置
 
-## 快速开始：先离线阅读和生成配置
+使用原生 **Node.js 24.x 或 26.x**，从仓库根运行。默认模块仅用 Node 内建模块，不需要 `npm install`、Python、Go、Java、链节点或浏览器。原有可选原生工具仍为 native Linux only；不启动 Docker、WSL、虚拟机或替代 ARTEX 服务。
 
-需要原生 Node.js 24.x 或 26.x（推荐 24 LTS；本地验证使用 Node 24）。核心代码只用内建模块，不需要运行 `npm install`；可直接解压/克隆仓库、进入仓库根目录执行下列命令。仅阅读、生成配置和本地 mock 测试不需要 Linux 工具链或浏览器。不要为此启动 Docker、WSL、虚拟机或新 ARTEX 服务。
+已有 checkout 可直接配置。分发源包时使用[打包与解包说明](<docs/PACKAGING.md>)；以下路径均为操作员占位符，父目录须已存在，输出 leaf 须不存在。Windows 使用本机盘符绝对路径。
 
-1. 阅读[安全边界](<docs/SECURITY.md>)和[主机兼容性](<docs/HOST-COMPATIBILITY.md>)。配置可信的绝对 Node/脚本路径，registry 中不要放模型、数据库或钱包凭据。
-2. 使用[本地 CLI](<bin/artex-web3.mjs>)查看目录或生成配置；`catalog` 是本地清单，不是对真实后端执行 MCP 发现。
+~~~sh
+# 从源码创建 source-only release archive：
+node scripts/package-addon.mjs --out /absolute/releases/artex-web3-0.2.0.tar.gz
+# 使用随发行提供的解包器，核对已独立取得的真实 SHA-256：
+node bin/unpack-addon.mjs --archive /absolute/releases/artex-web3-0.2.0.tar.gz --out /absolute/addons/artex-web3 --sha256 ACTUAL_ARCHIVE_SHA256
+~~~
 
-```sh
+解包器先验证受限归档与文件摘要，再创建新目录；不执行安装钩子、不下载依赖、不联网。SHA-256 仅提供字节完整性，**不是签名、发布者身份或供应链认证**。不要把示例摘要占位符当真实值；完整步骤见[打包合同](<docs/PACKAGING.md>)。
+
+在最终 ARTEX 执行宿主的源码根目录运行：
+
+~~~sh
 node bin/artex-web3.mjs catalog
-node bin/artex-web3.mjs configure --config config/offline.example.json --out /absolute/private-output
-node bin/artex-web3.mjs doctor --registry /absolute/private-output/registry.json
-```
+node bin/artex-web3.mjs configure --config config/offline.example.json --out /absolute/private/web3-config
+node bin/artex-web3.mjs doctor --registry /absolute/private/web3-config/registry.json --addon-manifest manifest.json
+~~~
 
-[最小配置](<config/offline.example.json>)为 `{"version":1}`，只启用 9 个离线模块；[可选配置示例](<config/optional.example.json>)不会替操作员启用网络或原生执行。`configure` 只生成私有输出目录下的 registry 和 artifacts，不下载依赖、不启动后端；`doctor` 只进行平台/依赖文件 stat 检查，不 spawn 或联网，也不输出 env 值。配置字段以[配置 schema](<schemas/config.schema.json>)及[CLI 实现](<bin/artex-web3.mjs>)为准。输出目录必须尚不存在，父目录必须已存在；即使现有目录为空也拒绝，`--force` 不受支持。示例绝对路径都是操作员占位符；Windows 请使用本机的盘符绝对路径。
+[最小配置](<config/offline.example.json>)启用默认离线集合；[可选配置](<config/optional.example.json>)展示显式选择。配置 version 1 向后兼容，version 2 可用；新链 endpoint 使用 `chainRpc.<moduleId>.endpoint`，原 EVM 使用 `rpc.<moduleId>.endpoint`。启用模块和提供 endpoint 是独立操作，不会默认连接公共链。
 
-3. 在支持 stdio MCP 的宿主中，仅注册一个名为 `web3_lazy` 的服务。下列是配置形状，替换占位符后才可使用：
+`configure` 在新私有输出目录生成 `registry.json`、`gateway-config.json` 和 artifacts。这个**配置 bundle 包含 host MCP config 和 registry**；源包携带生成器，配置必须在最终宿主生成。它不自动安装 Node/Python/Go/Java、analyzer、browser 或 ARTEX binary。现有目录即使为空也拒绝，`--force` 不受支持。`doctor` 只做 stat/read 兼容与打包元数据检查，**不 spawn、不联网、不验证真实后端版本/隔离/链数据**。
 
-```json
+生成的 gateway 形状如下，真实值以该宿主输出为准：
+
+~~~json
 {
   "command": "<absolute-node-executable>",
-  "args": ["--max-old-space-size=256", "<absolute-repo>/gateway/src/cli.mjs"],
-  "env": {
-    "WEB3_REGISTRY_FILE": "<absolute-private-registry.json>"
-  }
+  "args": ["--max-old-space-size=256", "<absolute-addon>/gateway/src/cli.mjs", "--registry", "<absolute-private-output>/registry.json"],
+  "env": {}
 }
-```
+~~~
 
-不要把 20 个后端逐一注册到普通入口。网关自身不连接网络，但操作员选择的后端可能联网或执行代码。registry 是可信管理员的可执行配置，不是可以交给目标网页或模型随意改写的数据。详见[网关契约](<gateway/README.md>)与[registry 校验](<gateway/src/registry.mjs>)。
+只注册一个 `web3_lazy`。registry 是可信管理员的可执行配置；不要让目标网页、上传代码或模型改写 executable/env。只读 RPC endpoint 保留在私有 registry 中；新链 endpoint 为公共 HTTPS root-only，无 auth/query/fragment，可显式端口。不要把密钥放在 URL、命令行、文档或版本控制中。
 
-## ARTEX 管理 API 接入
+## ARTEX 计划安装与验证
 
-接入脚本为[安装器](<integrations/artex/install.mjs>)，详细预览、确认、备份和卸载边界见[安装说明](<docs/INSTALL-ARTEX.md>)。**先把本仓库放到原生 ARTEX 执行宿主，在该宿主上运行 configure、doctor、plan/apply；Node、仓库和 registry 的绝对路径必须对 ARTEX 进程有相同含义且可访问。** 不能在 Windows 生成路径后直接给远程 Linux ARTEX 注册；远程 HTTPS 管理 API 不会上传仓库、Node 或工具链，本仓库也不自动 scp。先核实 API 与权限，再对显式端点生成计划；本仓库发布过程不应调用生产端点。
+**先把源码放在 ARTEX 实际启动 stdio child 的主机，再在同一宿主 configure → doctor → install plan → reviewed apply/readback verify。** Node、源码、registry 的绝对路径必须对 ARTEX 进程有相同含义和访问权。远程 HTTPS 管理 API 不上传文件；本包不自动 scp、push、部署到任意远端或 apply live 配置。移动源码/配置后应重新生成并核对路径。
 
-```sh
-node integrations/artex/install.mjs plan --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/registry.json --node /absolute/node --plan /absolute/private/plan.json
-# 人工审阅 plan 并将 FINGERPRINT_FROM_REVIEWED_PLAN 替换为真实指纹后：
-node integrations/artex/install.mjs apply --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/registry.json --node /absolute/node --plan /absolute/private/plan.json --confirm "FINGERPRINT_FROM_REVIEWED_PLAN"
-```
+[安装器](<integrations/artex/install.mjs>)的精确流程、receipt 和失败处理见[ARTEX 安装说明](<docs/INSTALL-ARTEX.md>)。下例使用保留域名占位符，不是要访问的真实服务：
 
-- 默认行为是 `plan`；`apply` 和实际 `uninstall` 需要 `--confirm <fingerprint>`。不带确认的卸载只预览。使用计划中真实的 fingerprint，不要编造。
-- token 仅来自 `ARTEX_MGMT_TOKEN` 或 `--token-stdin`；不要放到命令行、README、registry 或版本控制。
-- 明文 HTTP 仅回环默认允许；远程 HTTP 需要显式 `--allow-insecure-http`。不绕过 TLS 验证。
-- 安装计划只涉及 `web3_lazy`、本仓库技能及 Worker/Pentest 的增量绑定。模型、模型供应商、默认模型、角色提示词、原有绑定、PATH 和服务设置不属于变更范围。冲突或 API 不兼容时停止并检查，不覆盖。
-- **管理 API 的 env 掩码限制**：GET 会掩盖 MCP 的所有 env 值，包括 `WEB3_REGISTRY_FILE`。安装器无法验证已有 `web3_lazy` 是否等价，因此报 conflict 而不复用/覆盖。卸载会保留无法核验的 gateway 本体及其 MCP bindings 并要求人工复核；只自动处理 receipt/hash 可验证的安全新增项，不承诺一键清空。旧 live 配置需要人工审阅的迁移。
+~~~sh
+node integrations/artex/install.mjs plan --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/web3-config/registry.json --node /absolute/node --plan /absolute/private/install-plan.json
+# 人工审阅实际 plan 后，用其中真实 fingerprint 替换占位符：
+node integrations/artex/install.mjs apply --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/web3-config/registry.json --node /absolute/node --plan /absolute/private/install-plan.json --confirm ACTUAL_REVIEWED_PLAN_FINGERPRINT
+~~~
 
-任务入口依然由 ARTEX 负责：普通文件管理使用宿主原工具；持续分析由入口真实派发任务，Worker/Pentest 再按需使用 Web3。面板模型继承属于宿主能力，扩展不选择 provider、不写模型 ID，也不保证未修补的上游版本具有相同传播行为。
+- 默认 profile 为 `all`，向 **Worker/Pentest** 增量绑定七项技能和 `web3_lazy`。可选 `--profile solana-program-review,chain-node-rpc-review` 选择 manifest 内技能名子集。Auto/Main/Planner/Reporter/独立入口不加 Web3 绑定；保留现有 tools、角色 prompt 和 **host model inheritance**，不覆盖 provider/model/default/PATH。
+- token 只从 `ARTEX_MGMT_TOKEN` 或 `--token-stdin` 读取，不支持明文 token 参数。默认仅回环可用 HTTP，远程 HTTP 须显式 `--allow-insecure-http`；不绕过 TLS。
+- 新 gateway 用公开 `--registry` args 和显式 `env: {}`，严格匹配可验证复用，**复用不领取所有权**。旧 env-based 配置被 API 掩码后仍不可核验，保留 conflict/manual migration，不 silent overwrite。
+- `upgrade` / `uninstall` 不带 `--confirm` 仅生成相应计划；带真实匹配指纹才执行。upgrade 仅处理完整 receipt 中且当前状态精确匹配的 **owned** 资源，拒绝 drift/partial；reused/foreign/model 不覆盖。uninstall 仅删除可核验 owned 新增项，foreign bindings 可能要求保留 resource；不承诺万能自动回滚。
+- apply 执行后会进行 API readback 验证；这不代表实际模型任务、native analyzer、RPC 或用户业务审计已运行。本 release 的实际验证层次以[验证记录](<docs/VALIDATION.md>)为准。
 
-## 可选专用任务入口（仅供人工参考）
+[专用入口 preset](<presets/web3-master.json>)和[提示词](<prompts/web3-master.md>)仍是人工参考，默认安装器不创建 `web3_master`。任务派发、面板模型与附件传播属于宿主能力；[宿主补丁说明](<docs/HOST-PATCHES.md>)不自动部署任何补丁。
 
-[Web3 入口 preset](<presets/web3-master.json>)与[入口提示词](<prompts/web3-master.md>)是可选的人工创建/导入参考，**不是管理 API payload，默认安装器不创建或修改 `web3_master`**。如操作员确需专用入口，应在 ARTEX 同名冲突检查后自行创建，保留原任务派发/规划职责、空 Web3 MCP/技能绑定及继承模型策略，不复制 Worker 绑定或固定 provider/model。面板模型与附件传播仍依赖兼容宿主，提示词不能修复服务端实现。
+## 按需调用与结果边界
 
-## 按需调用方式
+1. `catalog {}` 只读缓存目录，不启动后端。
+2. `describe {"module":"web3_solana"}` 才启动选定 backend，返回真实 schema 与允许工具交集；初始化/发现共用 12 秒。
+3. `execute` 使用 describe 返回的**完整工具名**和实际 schema。普通调用 60 秒，名称含 browser 的模块 90 秒。
 
-1. `catalog {}` 读取 registry 中模块和工具的缓存名称/描述，不启动后端。
-2. `describe {"module":"<catalog 返回的模块名>"}` 才启动选定后端并取得实际 schema。发现与初始化共用 12 秒预算。
-3. `execute {"tool_name":"<describe 返回的完整工具名>","arguments":{...}}` 使用真实 schema。只发送获 registry 许可且实际发现的工具；网关剥离前缀后向后端发送 raw 名称。
+超时、退出或协议错误关闭当前 child；**不自动重放**。中断不证明无副作用。新 RPC 每调用只发一个受限请求、不重试或跟随重定向；操作集合和分页上限见[模块合同](<docs/MODULES.md>)。浏览器若使用，完成后关闭不用的任务 tab/context。
 
-执行期限固定为普通模块 60 秒、名称含 `browser` 的模块 90 秒。超时/退出/协议错误会关闭当前后端；**不会自动重放调用**。下次显式调用才重新发现。浏览器会话在同一 child 中复用，结束后关闭不再使用的页面和上下文。[实现](<gateway/src/gateway.mjs>)、[生命周期](<gateway/src/backend.mjs>)与[本地回归](<gateway/test/gateway.test.mjs>)可直接核对。
+供给的地址/IDL/source/permission/Wasm/IBC/node 数据都是输入事实；源码和配置输出是候选启发式。比较一致不等于来源独立或链状态真实。没有新增签名、写入、广播、任意 RPC、模拟、订阅或扫描。保留 EVM synthetic fixture → Foundry 路径是**部分合成状态**，不是认证 historical fork；经济工具是显式参数算术，不是完整 MEV/流动性模型；graph/flow 不自动持久化证据。
 
-## 不应宣称的能力
+## 本地验证与文档
 
-- 不是全链或全协议覆盖：预置只读实例只有 Ethereum、BSC、Base、Arbitrum，链身份仍需实际查询核实。
-- 状态夹具 → 测试生成 → Foundry 是**调用者提供的部分合成状态**，不是验证过区块哈希/状态根的历史 fork。
-- 收益/健康率工具是显式参数运算，不提供真实价格、市场深度、完整清算路径或完整 MEV/经济攻击模拟。
-- 证据/流程图工具整理输入，不证明输入真实，也不自动采集、跨层推断或持久化。实验性 evidence-store 不在这 20 模块中。
-- 单元测试和 mock 协议测试不等于宿主硬隔离、真实浏览器出口受限、模型自主执行端到端审计或“合约安全”。
-- 技能是可读方法指导，**不是 hard policy**；网关也不能约束 ARTEX 或其他宿主的 Bash、文件工具、其他 MCP、网络或操作员行为。
-
-## 本地验证（不做真实网络/业务）
-
-```sh
+~~~sh
 node scripts/check-repository.mjs
 node scripts/test.mjs
 node scripts/smoke-offline.mjs
-```
+~~~
 
-[静态检查](<scripts/check-repository.mjs>)、[统一 mock/单元测试入口](<scripts/test.mjs>)和[离线 MCP 演练](<scripts/smoke-offline.mjs>)分别验证仓库结构、模拟/协议逻辑和默认离线调用链。演练使用 configure 生成的真实默认 registry，逐一 describe 9 个离线模块的实际 schema，并以合成输入调用文本提取；不启动真实 RPC、在线浏览器、Linux 工具链或用户审计。统一测试入口清理相关 Web3/Foundry/RPC/ARTEX token 环境以避免误接现有配置。原生 Windows/Linux 的 CI 工作流存在不等于本轮已经执行 hosted CI；实际结果以真实运行记录为准。详细要求见[贡献说明](<CONTRIBUTING.md>)。
-
-## 文档导航
+[静态检查](<scripts/check-repository.mjs>)、[测试入口](<scripts/test.mjs>)和[离线 MCP 演练](<scripts/smoke-offline.mjs>)检查结构、mock/协议与合成输入调用。它们不等于真实 ARTEX 部署、目标扫描、live RPC、模型自主审计或 native Linux/Chromium 验证；历史数量不作为本轮结果。查看[实际验证记录](<docs/VALIDATION.md>)。
 
 | 文档 | 内容 |
 | --- | --- |
-| [架构](<docs/ARCHITECTURE.md>) | 宿主、网关、后端和证据的职责及信任边界 |
-| [能力](<docs/CAPABILITIES.md>) | 20/64 口径、支持范围与未完成事项 |
-| [模块](<docs/MODULES.md>) | 实现入口、参数与外部运行依赖 |
-| [ARTEX 安装](<docs/INSTALL-ARTEX.md>) | plan/apply/uninstall 契约 |
-| [主机兼容性](<docs/HOST-COMPATIBILITY.md>) | Windows/原生 Linux 与非原生宿主接入 |
-| [安全](<docs/SECURITY.md>) | 管理员配置、凭据、隔离与报告要求 |
-| [来源](<docs/PROVENANCE.md>) | ARTEX/Norma 基线、协议与工具文档 |
-| [外部依赖](<docs/DEPENDENCIES.md>) | 显式工具链准备、版本与原生运行前提 |
-| [参考核验](<docs/REFERENCES.md>) | 官方引用、核验结果及未核验边界 |
-| [本轮验证](<docs/VALIDATION.md>) | 实际测试环境、结果和未执行项目 |
-| [贡献](<CONTRIBUTING.md>) | 离线开发、测试与变更规则 |
+| [实现状态](<docs/IMPLEMENTATION-STATUS.md>) / [能力](<docs/CAPABILITIES.md>) | 已实现、启发式和未支持合同及计数 |
+| [架构](<docs/ARCHITECTURE.md>) / [模块](<docs/MODULES.md>) | 职责、工具输入、解析与执行边界 |
+| [打包](<docs/PACKAGING.md>) / [安装](<docs/INSTALL-ARTEX.md>) | source archive、同宿主配置、plan/apply/upgrade/uninstall |
+| [兼容性](<docs/HOST-COMPATIBILITY.md>) / [依赖](<docs/DEPENDENCIES.md>) | Node 24/26、可选原生 Linux 前提 |
+| [安全](<docs/SECURITY.md>) / [宿主补丁](<docs/HOST-PATCHES.md>) | 管理员配置、凭据、隔离与宿主职责 |
+| [来源](<docs/PROVENANCE.md>) / [引用核验](<docs/REFERENCES.md>) | 固定上游参考、来源标签与引用限度 |
+| [贡献](<CONTRIBUTING.md>) | 离线开发与验证要求 |
 
-## 许可证与来源
-
-本仓库采用 [GNU AGPL v3](<LICENSE>)。这是独立整理的扩展源码，不暗示上游背书。宿主参考固定为 [ARTEX `6479ed70f339057118e32b93df238850eed658b7`](https://github.com/BaaRai/ARTEX/tree/6479ed70f339057118e32b93df238850eed658b7) 与 [Norma `v0.4.13`](https://github.com/BaaRai/Norma/tree/v0.4.13)；网关使用 [MCP `2024-11-05`](https://modelcontextprotocol.io/specification/2024-11-05)。第三方工具由操作员从各自来源独立安装并遵守各自许可，详见[来源说明](<docs/PROVENANCE.md>)。本仓库不捆绑 Foundry、solc、Slither、Medusa、Playwright/Chromium 或 ARTEX 二进制。
+采用 [GNU AGPL v3](<LICENSE>)，保留 [NOTICE](<NOTICE>)。宿主参考为 [ARTEX `6479ed70f339057118e32b93df238850eed658b7`](https://github.com/BaaRai/ARTEX/tree/6479ed70f339057118e32b93df238850eed658b7) 和 [Norma `v0.4.13`](https://github.com/BaaRai/Norma/tree/v0.4.13)，gateway 使用 [MCP `2024-11-05`](https://modelcontextprotocol.io/specification/2024-11-05)。本包不暗示上游背书，也不捆绑宿主、第三方编译器、Python 环境、Go/Java 节点或浏览器二进制；第三方许可和供应链验证由各自依赖合同约束。

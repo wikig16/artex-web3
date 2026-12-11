@@ -20,3 +20,4 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: node scripts/check-repository.mjs
       - run: node scripts/test.mjs
+      - run: node scripts/verify-distribution.mjs

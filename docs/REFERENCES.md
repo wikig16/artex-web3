@@ -10,13 +10,21 @@
 |---|---|---|
 | [源快照清单](<../provenance/source-manifest.json>) | 记录 configured deployment 的 component、source_release、文件 SHA-256 和 bytes；适合复核导入来源 | 不是上游官方 release 认证；release label 不是工具链版本的实际检测结果；不含第三方二进制、registry、密钥或用户文件 |
 | [模块工具契约](<../modules/tool-contracts.json>)与[配置工具清单](<../config/tool-manifest.json>) | 本地 tools/list 及固定工具名；online allowlist 的来源单独标识为 deployed 0.0.83 | 描述符不等于真实 tools/call 执行成功；online schema 不应由文档虚构 |
-| [固定模块定义](<../lib/module-definitions.mjs>)、[配置验证](<../lib/config.mjs>) | 默认九个纯 Node 离线模块、可选模块、精确路径和允许的配置字段 | Metadata 不是宿主全局 scope、所有工具的网络拦截或强策略执行层 |
+| [固定模块定义](<../lib/module-definitions.mjs>)、[配置验证](<../lib/config.mjs>) | 默认十三个纯 Node 离线模块、可选模块、精确路径和允许的配置字段 | Metadata 不是宿主全局 scope、所有工具的网络拦截或强策略执行层 |
 | [单文件 Slither](<../modules/web3-solidity/server.js>)、[固定 Python runner](<../modules/web3-solidity/runner.py>) | 固定 Slither/solc 路径、/opt/toolchains 映射、仅单文件 | 不等于 Slither 上游所有框架和 import 能力都可用 |
 | [项目 Slither](<../modules/web3-project-solidity/runner.mjs>) | 固定 bin/python -I -m slither，工具链在 sandbox 中保持原始路径 | 不能把它描述成重定位到 /tools 导致 venv 失效；也不证明外部未挂载依赖可用 |
 | [Foundry runner](<../modules/web3-foundry/runner.js>) | 固定 forge test --offline --use /tools/solc，无 FFI/自动依赖安装 | 不提供任意 Forge 子命令、交易签名、广播或通用 fork 环境 |
 | [Medusa runner](<../modules/web3-medusa/server.js>) | 固定四工具链树、短时 property_/assertion fuzzing、/tools/slither 重映射 | 不保证任意 venv 可搬迁、固定随机 seed、完整属性覆盖，testLimit 也不是硬调用次数限制 |
 | [离线浏览器 server](<../modules/web3-browser-offline/server.mjs>)与[worker](<../modules/web3-browser-offline/worker.cjs>) | 独立 root、0600 所有权受检锁、固定 Chromium sandbox 与网络 namespace；输入 HTML 而非 URL | HTML 脚本仍执行；不是无脚本的净化器、完整可访问树或恶意代码绝对安全保证 |
 | [EIP-1967 decoder](<../modules/web3-proxy/src/decoder.js>) | 读取调用者显式提供的三个 storage 值，返回候选地址/unknown/empty | 不读取链，不调用 beacon implementation()，不验证实现身份或合约行为 |
+
+## v0.2 implementation reference scope / 新版实现参考范围
+
+- 新增 [Solana](<../modules/web3-solana/README.md>)、[TRON](<../modules/web3-tron/README.md>)、[Cosmos](<../modules/web3-cosmos/README.md>)、[node review](<../modules/web3-node-review/README.md>) 与 [bounded chain RPC](<../modules/web3-chain-rpc/README.md>) 的支持与未知项以实际源码、schema、测试为准。并非以下旧部署快照的一部分。
+- Solana loader v3 解析固定参照 [Solana v1.18.26 loader source](<https://github.com/solana-labs/solana/blob/v1.18.26/sdk/program/src/bpf_loader_upgradeable.rs>)；loader-v4 不推断布局，PDA/曲线及部署关联不验证。
+- TRON 源引用见 [references.mjs](<../modules/web3-tron/references.mjs>)；这些入口并非已固定目标节点的运行语义或已执行验证。
+- 新 RPC 映射是有限的公开 HTTPS 操作；提供商返回不认证链身份。Cosmos/Comet 版本、TRON walletsolidity 路由等不兼容时不自动切换或回退到变更状态接口。
+- [实现状态](<IMPLEMENTATION-STATUS.md>) 区分结构事实、启发式、可选能力与未实现范围；[验证记录](<VALIDATION.md>)记录本版真实测试，而不重复使用旧版 Linux 验证作为新能力证明。
 
 ## Official public documentation fetched / 成功获取的官方公开文档
 

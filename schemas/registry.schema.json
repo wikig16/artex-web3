@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:artex-web3:registry:v1",
   "title": "Generated ARTEX Web3 registry",
+  "description": "Generated shape; runtime validates the fixed per-module executable, arguments, environment and tool contract.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -38,7 +39,7 @@
     },
     "modules": {
       "type": "array",
-      "maxItems": 20,
+      "maxItems": 28,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -52,25 +53,58 @@
         ],
         "properties": {
           "name": {
-            "type": "string",
-            "pattern": "^web3_[a-z_]+$"
+            "enum": [
+              "web3_offline",
+              "web3_economics",
+              "web3_evidence",
+              "web3_proxy",
+              "web3_risk",
+              "web3_flow",
+              "web3_state_fixture",
+              "web3_fixture_bridge",
+              "web3_rpc_compare",
+              "web3_solana",
+              "web3_tron",
+              "web3_cosmos",
+              "web3_node_review",
+              "web3_solana_rpc",
+              "web3_tron_rpc",
+              "web3_cosmos_rpc",
+              "web3_comet_rpc",
+              "web3_discovery",
+              "web3_ethereum",
+              "web3_bsc",
+              "web3_base",
+              "web3_arbitrum",
+              "web3_solidity",
+              "web3_project_solidity",
+              "web3_foundry",
+              "web3_medusa",
+              "web3_browser_offline",
+              "web3_browser"
+            ]
           },
           "command": {
             "type": "string",
             "minLength": 1,
             "maxLength": 4096,
-            "format": "absolute-local-path",
-            "description": "Absolute Node executable, never a shell or config-selected arbitrary command."
+            "format": "absolute-local-path"
           },
           "args": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 1,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "format": "absolute-local-path"
+              }
+            ],
             "items": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 4096,
-              "format": "absolute-local-path"
+              "maxLength": 4096
             }
           },
           "env": {
@@ -88,17 +122,21 @@
                 "WEB3_BROWSER_EXECUTABLE_PATH",
                 "WEB3_BROWSER_BROWSERS_PATH",
                 "WEB3_BROWSER_PROXY",
-                "WEB3_BROWSER_WORK_DIR"
+                "WEB3_BROWSER_WORK_DIR",
+                "WEB3_SOLANA_RPC_URL",
+                "WEB3_TRON_RPC_URL",
+                "WEB3_COSMOS_RPC_URL",
+                "WEB3_COMET_RPC_URL"
               ]
             },
             "additionalProperties": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 4096
             }
           },
           "tools": {
             "type": "array",
-            "maxItems": 25,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -108,10 +146,14 @@
               ],
               "properties": {
                 "name": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
                 },
                 "description": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16384
                 }
               }
             }
@@ -160,6 +202,5 @@
         }
       }
     }
-  },
-  "$comment": "lib/registry.mjs enforces exact known module IDs, executable shape, absolute backend entries, per-module environment allowlists and raw tools. Metadata is advisory, not host hard-policy enforcement."
+  }
 }

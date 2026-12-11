@@ -1,129 +1,112 @@
 # ARTEX Web3
 
-[中文](<README.md>) · [Capabilities and limits](<docs/CAPABILITIES.md>) · [Architecture](<docs/ARCHITECTURE.md>) · [ARTEX integration](<docs/INSTALL-ARTEX.md>)
+[中文](<README.md>) · [Implementation status](<docs/IMPLEMENTATION-STATUS.md>) · [Capabilities](<docs/CAPABILITIES.md>) · [ARTEX installation](<docs/INSTALL-ARTEX.md>)
 
-**Status: a source extraction preview of an existing Web3 extension—not an official ARTEX release, a native host plugin or a product verified by auditing a real protocol.** This repository organizes the lazy MCP gateway, existing backend wrappers and three method skills into independently readable/configurable source. It does not copy ARTEX, Norma, model accounts, databases, historical tasks or user evidence, and does not bundle third-party executables.
+**v0.2.0: an installable ARTEX Web3 capability addon.** It supplies a lazy MCP gateway, backend implementations, seven method skills, configuration/doctor commands and a plan-first installation/upgrade/uninstall workflow. The default supplied-data review runs with native Node alone. RPC, native analyzers and browsers require separate operator enablement and dependencies. This is an independently packaged addon, not an official ARTEX release or a complete chain-auditing product.
 
-## What it provides
+This release adds **Solana/TRON/Cosmos/node input-fact checks, bounded structural parsing, source/configuration heuristics and comparisons**. The research plan called “158” is not 158 completed capabilities. The [implementation ledger](<docs/IMPLEMENTATION-STATUS.md>) separates implemented interfaces, input facts, heuristics and unsupported claims. The new modules do not provide deep program audits, non-EVM compilation/execution/fuzzing, historical replay, consensus or IBC proof verification.
 
-For explicitly authorized Web3/DeFi analysis: discover candidates from an HTTPS URL or supplied material; keep page/API/chain/contract evidence separate; use read-only EVM queries, restricted Solidity analysis, offline tests and explicit-parameter economic calculations on demand. Tool output is not a security conclusion.
+## Capabilities and counts
 
-- **20 logical backend modules / 64 backend tools**: 15 one-tool modules + four RPC instances × six tools + one online browser module with 25 tools. The RPC instances share one implementation; source-directory counts are not module-instance counts.
-- **Only three model-facing gateway tools**: `catalog` → `describe` → `execute`. The host does not inject 64 backend schemas every turn or initialize 20 eagerly bound MCP servers.
-- **Three method skills**: [URL workflow](<skills/web3-url-workflow/SKILL.md>), [evidence review](<skills/web3-evidence-audit/SKILL.md>) and [economic review](<skills/web3-economic-review/SKILL.md>), all declaring `mcps: web3_lazy`.
-- Default ARTEX integration affects **Worker / Pentest only**, adding those skills and `web3_lazy`. Auto, Main, Planner, Reporter and a standalone entry receive no new Web3 skill/MCP binding. Existing configuration is preserved: no pinned model, replacement role prompt or general PATH override.
+| Scope | Fixed inventory | Default behavior |
+| --- | --- | --- |
+| Retained capabilities | EVM read-only RPC, restricted Solidity/Foundry/Medusa, discovery, evidence/flow, economic calculations, synthetic fixtures and browser interfaces | Original nine pure offline modules enabled; native/network dependencies remain optional |
+| New offline review | `web3_solana` 5 tools, `web3_tron` 5, `web3_cosmos` 6, `web3_node_review` 2 | All four logical IDs enabled; caller-supplied data only |
+| New RPC | `web3_solana_rpc`, `web3_tron_rpc`, `web3_cosmos_rpc`, `web3_comet_rpc` | Off by default; one chain-specific finite-operation read tool per instance |
+| Complete backend catalog | **28 logical instances / 86 tools** | **13 offline instances / 27 tools** enabled by default |
+| Model-facing gateway | `catalog` → `describe` → `execute` | Always **three entry schemas** |
 
-**64 is the full catalog's expected allowlist, not the number already usable or verified on every machine.** The external browser version, enabled modules, actual `tools/list` results and registry permission determine the callable intersection. See [module contracts](<docs/MODULES.md>) and the [capability matrix](<docs/CAPABILITIES.md>) for implementation paths and limitations.
+86 is the complete catalog allowlist, not the number installed or executed on each host. Enabled modules, dependencies, registry permission and actual `tools/list` jointly determine availability. See [capabilities](<docs/CAPABILITIES.md>) and [module contracts](<docs/MODULES.md>) for names, schemas and limits.
 
-## Repository layout
+The seven advisory methods are the original [URL workflow](<skills/web3-url-workflow/SKILL.md>), [evidence review](<skills/web3-evidence-audit/SKILL.md>) and [economic review](<skills/web3-economic-review/SKILL.md>), plus [Solana](<skills/solana-program-review/SKILL.md>), [TRON](<skills/tron-contract-review/SKILL.md>), [Cosmos](<skills/cosmos-chain-review/SKILL.md>) and [node/RPC](<skills/chain-node-rpc-review/SKILL.md>). All declare `mcps: web3_lazy`. They are methodology, not hard host policy.
 
-```text
-bin/ + lib/          Configuration, inventory and stat-only doctor CLI
-gateway/             Lazy stdio MCP gateway and protocol tests
-modules/             Actual backend implementations and tool contracts
-skills/              URL, evidence and economic-review methodology
-integrations/artex/  Plan-first ARTEX management API installer
-config/ + schemas/   Default/optional configuration and fixed tool inventory
-presets/ + prompts/  Optional task-entry reference for manual setup
-docs/ + toolchains/  Architecture, capabilities, installation and dependencies
-provenance/          Source-release labels and original source digests
-test/ + scripts/     Offline regressions and complete MCP smoke checks
-```
+## From source package to offline configuration
 
-## Start with offline inspection and configuration
+Use native **Node.js 24.x or 26.x** and run from the repository root. The default modules use Node built-ins: no `npm install`, Python, Go, Java, chain node or browser is needed. Retained optional native wrappers remain native Linux only. Do not start Docker, WSL, a VM or a replacement ARTEX service.
 
-Use **native Node.js 24.x or 26.x** (24 LTS is recommended; local validation uses Node 24). Core code uses built-in modules only: no `npm install` is required. Extract/clone the repository and run the following commands from its root. Reading, generating configuration and running local mocks do not require a Linux toolchain or browser. Do not start Docker, WSL, a VM or another ARTEX service for this workflow.
+An existing checkout can be configured directly. For source distribution, follow [packaging and extraction](<docs/PACKAGING.md>). Paths below are operator placeholders: parents must exist and output leaves must not. On Windows use real drive-qualified absolute paths.
 
-1. Read [security boundaries](<docs/SECURITY.md>) and [host compatibility](<docs/HOST-COMPATIBILITY.md>). Use trusted absolute Node/script paths. Keep model, database and wallet credentials out of the registry.
-2. Use the [local CLI](<bin/artex-web3.mjs>) to inspect the inventory or generate configuration. Its `catalog` is a local inventory, not MCP discovery against real backends.
+~~~sh
+# Build a source-only release archive from a checkout:
+node scripts/package-addon.mjs --out /absolute/releases/artex-web3-0.2.0.tar.gz
+# Use the supplied extractor and an independently obtained actual SHA-256:
+node bin/unpack-addon.mjs --archive /absolute/releases/artex-web3-0.2.0.tar.gz --out /absolute/addons/artex-web3 --sha256 ACTUAL_ARCHIVE_SHA256
+~~~
 
-```sh
+The extractor validates the bounded archive and file hashes before creating the new directory. It runs no installation hooks, downloads or network calls. SHA-256 establishes byte integrity, **not signatures, publisher identity or supply-chain authentication**. Replace the hash placeholder with a real value; see the [packaging contract](<docs/PACKAGING.md>).
+
+From the source root on the final ARTEX execution host:
+
+~~~sh
 node bin/artex-web3.mjs catalog
-node bin/artex-web3.mjs configure --config config/offline.example.json --out /absolute/private-output
-node bin/artex-web3.mjs doctor --registry /absolute/private-output/registry.json
-```
+node bin/artex-web3.mjs configure --config config/offline.example.json --out /absolute/private/web3-config
+node bin/artex-web3.mjs doctor --registry /absolute/private/web3-config/registry.json --addon-manifest manifest.json
+~~~
 
-The [minimal configuration](<config/offline.example.json>) is `{"version":1}` and enables only **nine offline modules**. The [optional example](<config/optional.example.json>) does not enable networking/native execution for the operator. `configure` only writes the private output registry and artifacts; it does not download dependencies or start a backend. `doctor` checks platform/dependency file stats only: no process spawn, network request or env-value output. The [config schema](<schemas/config.schema.json>) and [CLI implementation](<bin/artex-web3.mjs>) define the fields. The output directory must not exist and its parent must already exist; even an existing empty directory is refused, and `--force` is unsupported. Absolute paths shown here are operator placeholders; on Windows use real drive-qualified absolute paths.
+The [minimal config](<config/offline.example.json>) enables the default offline set. The [optional example](<config/optional.example.json>) shows explicit selections. Version 1 remains backward-compatible and version 2 is accepted. New chain endpoints use `chainRpc.<moduleId>.endpoint`; retained EVM endpoints use `rpc.<moduleId>.endpoint`. Selecting modules and supplying endpoints are explicit operations; no public chain is contacted by default.
 
-3. Register **one** stdio MCP server named `web3_lazy` in a compatible host. This is the configuration shape, not a ready-to-run machine configuration:
+`configure` creates `registry.json`, `gateway-config.json` and artifacts in a new private output directory. This **configuration bundle contains host MCP config and registry**; the source archive carries their generators, and configuration must be generated on the final host. It does not automatically install Node/Python/Go/Java, analyzers, browsers or an ARTEX binary. Even an existing empty output directory is refused; `--force` is unsupported. `doctor` performs stat/read compatibility and packaging-metadata checks: **no spawn, network or verification of actual backend versions, sandboxing or chain data**.
 
-```json
+Generated gateway shape, with actual paths supplied by that host:
+
+~~~json
 {
   "command": "<absolute-node-executable>",
-  "args": ["--max-old-space-size=256", "<absolute-repo>/gateway/src/cli.mjs"],
-  "env": {
-    "WEB3_REGISTRY_FILE": "<absolute-private-registry.json>"
-  }
+  "args": ["--max-old-space-size=256", "<absolute-addon>/gateway/src/cli.mjs", "--registry", "<absolute-private-output>/registry.json"],
+  "env": {}
 }
-```
+~~~
 
-Do not register all 20 backends individually on ordinary entry agents. The gateway itself makes no network connection, but administrator-selected backends may use the network or execute code. The registry is trusted executable administrator configuration—not data a target page or model should freely rewrite. Read the [gateway contract](<gateway/README.md>) and [registry validation](<gateway/src/registry.mjs>).
+Register one `web3_lazy` server. The registry is trusted executable administrator configuration; target pages, uploaded code and model arguments must not rewrite commands/env. RPC endpoints stay in the private registry. New chain endpoints are public root-only HTTPS with no auth/query/fragment; explicit ports are supported. Keep keys out of URLs, arguments, documentation and version control.
 
-## ARTEX management API integration
+## ARTEX plan, apply and verification
 
-The [installer](<integrations/artex/install.mjs>) is documented in the [installation guide](<docs/INSTALL-ARTEX.md>), including preview, confirmation, backup and uninstall limits. **First place this repository on the native ARTEX execution host and run configure, doctor and plan/apply there. Absolute Node, repository and registry paths must have the same meaning and be accessible to the ARTEX process.** Do not register Windows-generated paths with a remote Linux ARTEX. A remote HTTPS management API does not upload the repository, Node or toolchains, and this package performs no automatic scp. Verify the chosen API and permissions before planning against an explicit endpoint. Publishing this repository must not involve calling a production endpoint.
+**Place source on the host where ARTEX starts stdio children, then run configure → doctor → install plan → reviewed apply/readback verification on that host.** Node/source/registry absolute paths must have the same meaning and be accessible to ARTEX. A remote HTTPS management API does not upload files. This addon does not automatically scp, push, deploy to arbitrary remote hosts or apply live configuration. Regenerate and check configuration after moving source or paths.
 
-```sh
-node integrations/artex/install.mjs plan --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/registry.json --node /absolute/node --plan /absolute/private/plan.json
-# After reviewing the plan, replace the placeholder with its real fingerprint:
-node integrations/artex/install.mjs apply --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/registry.json --node /absolute/node --plan /absolute/private/plan.json --confirm "FINGERPRINT_FROM_REVIEWED_PLAN"
-```
+The [installer](<integrations/artex/install.mjs>) contract, receipts and failure handling are in the [ARTEX installation guide](<docs/INSTALL-ARTEX.md>). These commands use a reserved example domain, not a real service:
 
-- Default behavior is `plan`. `apply` and an executing `uninstall` require `--confirm <fingerprint>`; uninstall without confirmation is preview-only. Use the actual generated fingerprint, not an invented value.
-- Supply tokens only through `ARTEX_MGMT_TOKEN` or `--token-stdin`. Do not put a token in command arguments, documentation, a registry or version control.
-- Plain HTTP is allowed by default only for loopback; remote HTTP requires explicit `--allow-insecure-http`. TLS verification is not bypassed.
-- Changes are limited to `web3_lazy`, the repository's skills and incremental Worker/Pentest bindings. Models, providers, defaults, role prompts, existing bindings, PATH and service settings are outside scope. Stop on conflicts or API incompatibility rather than overwriting.
-- **Masked-env API limitation:** GET masks every MCP env value, including `WEB3_REGISTRY_FILE`. Therefore the installer cannot prove that an existing `web3_lazy` is equivalent and reports a conflict instead of reusing/overwriting it. Uninstall retains unverifiable gateway records and their MCP bindings for manual review. Only receipt/hash-verifiable safe additions are removed automatically; complete one-click removal is not promised. A legacy live configuration needs an operator-reviewed migration.
+~~~sh
+node integrations/artex/install.mjs plan --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/web3-config/registry.json --node /absolute/node --plan /absolute/private/install-plan.json
+# Review the real plan, then replace the placeholder with its actual fingerprint:
+node integrations/artex/install.mjs apply --api https://artex.example.invalid --state /absolute/private/state.json --registry /absolute/private/web3-config/registry.json --node /absolute/node --plan /absolute/private/install-plan.json --confirm ACTUAL_REVIEWED_PLAN_FINGERPRINT
+~~~
 
-The task entry remains ARTEX's responsibility: ordinary file management uses the host's existing tools; sustained analysis must be dispatched as an actual task, after which Worker/Pentest load Web3 on demand. Panel-model inheritance is host behavior. The extension does not choose a provider, write a model ID or guarantee that an unpatched upstream build propagates models/attachments in the same way.
+- Default `--profile all` incrementally binds seven skills and `web3_lazy` to **Worker/Pentest**. A subset can use `--profile solana-program-review,chain-node-rpc-review` with manifest skill names. Auto/Main/Planner/Reporter/a separate entry gain no Web3 binding. Existing tools, role prompts and **host model inheritance** are preserved; providers/models/defaults/PATH are not overwritten.
+- Tokens come only from `ARTEX_MGMT_TOKEN` or `--token-stdin`, never a plaintext token argument. HTTP is allowed by default only for loopback; remote HTTP requires `--allow-insecure-http`. TLS verification remains enabled.
+- New gateway records use public `--registry` args and explicit `env: {}`. Strict equality permits verifiable reuse; **reuse does not claim ownership**. Legacy env-based records remain conflicts/manual migration when API masking prevents verification. They are not silently overwritten.
+- `upgrade` and `uninstall` without `--confirm` only produce their operation plans; actual matching fingerprints are required for mutation. Upgrade requires a complete receipt and exact current **owned** state, rejects drift/partial state, and does not overwrite reused/foreign resources or models. Uninstall deletes verified owned additions only; foreign bindings can require retaining a resource. Universal automatic rollback is not promised.
+- Apply performs API readback verification. It does not run a model task, native analyzer, RPC query or business audit. Consult the [validation record](<docs/VALIDATION.md>) for the actual verification levels completed for this release.
 
-## Optional dedicated task entry: manual reference only
+The [dedicated-entry preset](<presets/web3-master.json>) and [prompt](<prompts/web3-master.md>) remain manual references; the default installer does not create `web3_master`. Task dispatch, panel model propagation and attachment handoff belong to the host. [Host patch notes](<docs/HOST-PATCHES.md>) do not automatically deploy patches.
 
-The [Web3 entry preset](<presets/web3-master.json>) and [entry prompt](<prompts/web3-master.md>) are optional references for manual creation/import, **not management API payloads**. The default installer does not create or modify `web3_master`. If an operator wants a dedicated entry, check same-name conflicts and create it explicitly, preserving task-dispatch/planner responsibilities, empty Web3 MCP/skill bindings and inherited-model policy. Do not copy Worker bindings or pin a provider/model. Panel model and attachment propagation still require compatible host behavior; prompt text cannot repair server-side implementation.
+## Lazy use and output authority
 
-## Lazy tool use
+1. `catalog {}` reads cached metadata and starts no backend.
+2. `describe {"module":"web3_solana"}` starts the selected backend and returns actual schemas intersected with allowed names. Startup/discovery share 12 seconds.
+3. `execute` uses the **complete returned tool name** and actual schema. Calls have 60 seconds, or 90 for browser-named modules.
 
-1. `catalog {}` reads approved module/tool names and cached descriptions from the registry, starting no backend.
-2. `describe {"module":"<module returned by catalog>"}` starts the selected backend and retrieves actual schemas. Startup, initialization and all discovery pages share a **12-second** budget.
-3. `execute {"tool_name":"<full name returned by describe>","arguments":{...}}` follows the actual schema. Only registered and discovered names are callable; the gateway strips the module prefix when sending the raw name to the backend.
+Timeout, exit or protocol error closes the child; **calls are not automatically replayed**. Interruption does not prove there were no effects. New RPC calls make one bounded request with no retries/redirects; operation/page bounds are in [module contracts](<docs/MODULES.md>). Close unused task tabs/contexts after browser use.
 
-Production execution deadlines are fixed at **60 seconds**, or **90 seconds** when the module name contains `browser`. Timeout, exit or protocol error closes that backend. **Calls are not automatically replayed**; a later explicit call rediscovers it. A timeout does not prove the action had no effect. Browser state is reused within the same child session; close task tabs/contexts when no longer needed. Inspect the [gateway](<gateway/src/gateway.mjs>), [backend lifecycle](<gateway/src/backend.mjs>) and [local regressions](<gateway/test/gateway.test.mjs>) directly.
+Supplied address/IDL/source/permission/Wasm/IBC/node records remain input facts; source/configuration matches remain heuristic candidates. Agreement is not independence or chain authenticity. No new signing, writes, broadcasting, arbitrary RPC, simulation, subscription or scanning path is added. Retained synthetic fixture → Foundry work uses **partial synthetic state**, not an authenticated historical fork. Economic tools use explicit-parameter arithmetic, not a complete MEV/liquidity model. Graph/flow tools do not persist an evidence archive.
 
-## Claims this repository does not make
+## Local checks and documentation
 
-- **Not all-chain/all-protocol coverage.** The predefined read-only instances are Ethereum, BSC, Base and Arbitrum, and their chain identities still require actual verification.
-- The state-fixture → test-generation → Foundry path is **caller-supplied partial synthetic state**, not a historical fork with an authenticated block hash/state root.
-- Profit/health-factor tools perform explicit-value arithmetic. They do not supply live prices, market depth, full liquidation mechanics or complete MEV/economic-attack simulation.
-- Evidence/flow graph tools organize input; they do not prove it true, automatically collect evidence, infer cross-layer relationships or persist a task archive. Experimental evidence-store is outside this 20-module inventory.
-- Unit/mock protocol tests do not establish hard host isolation, enforced online-browser egress, autonomous end-to-end auditing of a real protocol or “contract safety.”
-- Skills are readable methodology, **not hard policy**. The gateway cannot constrain ARTEX/another host's Bash, file tools, other MCP servers, network or operator actions.
-
-## Local checks: no real network/business operation
-
-```sh
+~~~sh
 node scripts/check-repository.mjs
 node scripts/test.mjs
 node scripts/smoke-offline.mjs
-```
+~~~
 
-The [static checker](<scripts/check-repository.mjs>), [unified mock/unit test entry](<scripts/test.mjs>) and [offline MCP smoke](<scripts/smoke-offline.mjs>) cover repository structure, simulated/protocol logic and the default offline call path. The smoke uses a real default registry generated by configure, describes the actual schemas of all nine offline modules, then calls text extraction on synthetic input. These checks do not start a real RPC connection, online browser, Linux toolchain or user audit. The unified test entry clears related Web3/Foundry/RPC/ARTEX-token environment variables to avoid consuming an existing operator configuration. Native Windows/Linux CI workflow definitions are not evidence that hosted CI has executed in this run. See [contribution guidance](<CONTRIBUTING.md>) and actual run records.
+The [static checker](<scripts/check-repository.mjs>), [test runner](<scripts/test.mjs>) and [offline MCP smoke](<scripts/smoke-offline.mjs>) cover structure, mocks/protocol and synthetic supplied inputs. They do not establish a real ARTEX deployment, target scan, live RPC, autonomous model audit or native Linux/Chromium validation. Historical counts are not this release's results; consult [actual validation evidence](<docs/VALIDATION.md>).
 
-## Documentation map
-
-| Document | Contents |
+| Document | Purpose |
 | --- | --- |
-| [Architecture](<docs/ARCHITECTURE.md>) | Host, gateway, backend and evidence responsibilities/trust boundaries |
-| [Capabilities](<docs/CAPABILITIES.md>) | The 20/64 count, supported scope and incomplete work |
-| [Modules](<docs/MODULES.md>) | Source entrypoints, arguments and external runtime requirements |
-| [ARTEX installation](<docs/INSTALL-ARTEX.md>) | Plan/apply/uninstall contract |
-| [Host compatibility](<docs/HOST-COMPATIBILITY.md>) | Native Windows/Linux and non-native host integration |
-| [Security](<docs/SECURITY.md>) | Administrator configuration, secrets, isolation and reporting |
-| [Provenance](<docs/PROVENANCE.md>) | ARTEX/Norma baselines, protocols and tool documentation |
-| [External dependencies](<docs/DEPENDENCIES.md>) | Explicit toolchain provisioning, versions and native prerequisites |
-| [Reference verification](<docs/REFERENCES.md>) | Official references, verification outcomes and unverified limits |
-| [Validation record](<docs/VALIDATION.md>) | Actual test environment/results and unexecuted checks |
-| [Contributing](<CONTRIBUTING.md>) | Offline development, tests and change boundaries |
+| [Implementation status](<docs/IMPLEMENTATION-STATUS.md>) / [Capabilities](<docs/CAPABILITIES.md>) | Implemented, heuristic and unsupported review contract; counts |
+| [Architecture](<docs/ARCHITECTURE.md>) / [Modules](<docs/MODULES.md>) | Ownership, tool input, parsing and execution boundaries |
+| [Packaging](<docs/PACKAGING.md>) / [Installation](<docs/INSTALL-ARTEX.md>) | Source archive, same-host configuration, plan/apply/upgrade/uninstall |
+| [Compatibility](<docs/HOST-COMPATIBILITY.md>) / [Dependencies](<docs/DEPENDENCIES.md>) | Node 24/26 and optional native Linux prerequisites |
+| [Security](<docs/SECURITY.md>) / [Host patches](<docs/HOST-PATCHES.md>) | Administrator config, credentials, isolation and host responsibilities |
+| [Provenance](<docs/PROVENANCE.md>) / [Reference checks](<docs/REFERENCES.md>) | Fixed upstream references, source labels and evidence limits |
+| [Contributing](<CONTRIBUTING.md>) | Offline development and validation requirements |
 
-## License and sources
-
-Included work is licensed under [GNU AGPL version 3](<LICENSE>); retain [NOTICE](<NOTICE>). This independent source extraction does not imply upstream endorsement. Fixed host references are [ARTEX `6479ed70f339057118e32b93df238850eed658b7`](https://github.com/BaaRai/ARTEX/tree/6479ed70f339057118e32b93df238850eed658b7) and effective [Norma `v0.4.13`](https://github.com/BaaRai/Norma/tree/v0.4.13); the gateway uses [MCP `2024-11-05`](https://modelcontextprotocol.io/specification/2024-11-05). Operators install external tools from their own sources and comply with their respective licenses; see [provenance](<docs/PROVENANCE.md>). No Foundry, solc, Slither, Medusa, Playwright/Chromium or ARTEX binaries are bundled.
+Licensed under [GNU AGPL v3](<LICENSE>); retain [NOTICE](<NOTICE>). Host references are [ARTEX `6479ed70f339057118e32b93df238850eed658b7`](https://github.com/BaaRai/ARTEX/tree/6479ed70f339057118e32b93df238850eed658b7) and [Norma `v0.4.13`](https://github.com/BaaRai/Norma/tree/v0.4.13); the gateway uses [MCP `2024-11-05`](https://modelcontextprotocol.io/specification/2024-11-05). No upstream endorsement is implied. Host/compiler/Python-environment/Go/Java-node/browser binaries are not bundled; third-party licensing and supply-chain verification remain separate dependency obligations.
