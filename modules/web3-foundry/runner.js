@@ -24,9 +24,9 @@ export function validateInput(input) {
 
 const config = Buffer.from("[profile.default]\nsrc = \"src\"\ntest = \"test\"\nout = \"out\"\ncache_path = \"cache\"\nlibs = []\nauto_detect_solc = false\nffi = false\noffline = true\n");
 export function sandboxArgs(files, forge, solc) {
-  const args = ['--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL', '--clearenv', '--tmpfs', '/tmp', '--ro-bind', '/usr', '/usr', '--ro-bind', '/bin', '/bin', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--dir', '/tools', '--dir', '/tmp/work', '--dir', '/tmp/work/src', '--dir', '/tmp/work/test', '--dev', '/dev', '--ro-bind', forge, '/tools/forge', '--ro-bind', solc, '/tools/solc', '--setenv', 'HOME', '/tmp/work', '--setenv', 'PATH', '/tools', '--setenv', 'FOUNDRY_DISABLE_NIGHTLY_WARNING', '1', '--setenv', 'RAYON_NUM_THREADS', '2', '--setenv', 'TOKIO_WORKER_THREADS', '2', '--chdir', '/tmp/work'];
+  const args = ['--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL', '--clearenv', '--tmpfs', '/tmp', '--ro-bind', '/usr', '/usr', '--ro-bind', '/bin', '/bin', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--dir', '/tools', '--dir', '/tmp/work', '--dir', '/tmp/work/src', '--dir', '/tmp/work/test', '--dev', '/dev', '--ro-bind', forge, '/tools/forge', '--ro-bind', solc, '/tools/solc', '--setenv', 'HOME', '/tmp/work', '--setenv', 'PATH', '/tools', '--setenv', 'FOUNDRY_DISABLE_NIGHTLY_WARNING', '1', '--setenv', 'RAYON_NUM_THREADS', '1', '--setenv', 'TOKIO_WORKER_THREADS', '1', '--chdir', '/tmp/work'];
   for (let i = 0; i < files.length; i++) args.push('--file', String(i + 3), '/tmp/work/' + files[i].path);
-  args.push('--file', String(files.length + 3), '/tmp/work/foundry.toml', '--', '/tools/forge', 'test', '--offline', '--use', '/tools/solc');
+  args.push('--file', String(files.length + 3), '/tmp/work/foundry.toml', '--', '/tools/forge', 'test', '--threads', '1', '--offline', '--use', '/tools/solc');
   return args;
 }
 

@@ -63,6 +63,10 @@ node integrations/artex/install.mjs [plan|apply|upgrade|uninstall]
 
 未知、重复、token argv / token 文件、覆盖、强制开关全部拒绝。apply 不能代替 upgrade / uninstall；plan action 与 CLI action 不一致时零远端写入。
 
+## 执行器分离时的 registry 权限
+
+默认 configure 仍生成0600 registry与0700产物目录。root运行ARTEX且工具以独立UID执行时，可由管理员将配置目录设为root:执行器组0750、registry设为root:执行器组0640；代码和配置祖先必须root拥有且禁止组/其他用户写入，产物目录另设为执行器拥有0700。此时使用 `doctor --registry ABS --executor-gid GID` 显式核对只读共享布局；不传该参数仍检查0600。不可把数据库凭据或后端密钥放进执行器可读的registry，也不可把registry所有权交给工具进程。诊断不代替实际执行身份、ACL或内核隔离验证。
+
 ## 七项 skills 与选择
 
 默认 all 当前包含：web3-url-workflow、web3-evidence-audit、web3-economic-review、solana-program-review、tron-contract-review、cosmos-chain-review、chain-node-rpc-review。它们是方法指导，不会使缺失的工具或 RPC 变为可用，不提供扫描、签名或广播授权。

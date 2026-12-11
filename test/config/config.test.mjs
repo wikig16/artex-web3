@@ -82,6 +82,13 @@ test('doctor performs stat checks only and redacts endpoint/environment values',
  const file=path.join(root,'registry.json');await writeFile(file,JSON.stringify(r),{mode:0o600});await chmod(file,0o600);
  const secretReport=await doctor(file);assert.equal(JSON.stringify(secretReport).includes('keep-secret'),false);assert.equal(JSON.stringify(secretReport).includes('private-key'),false);assert.equal(secretReport.spawnedProcesses,0);
 });
+test('doctor explicitly validates readonly root-owned executor group without relaxing private default',{skip:process.platform==='win32'},async t=>{
+ const root=await temporary(t),out=path.join(root,'out');await configure({version:1},out);const file=path.join(out,'registry.json');
+ const check=async change=>{const lstatFn=async p=>{if(p===file)return {isFile:()=>true,isDirectory:()=>false,isSymbolicLink:()=>false,uid:0,gid:10001,mode:0o100640,...change?.file};return {isFile:()=>false,isDirectory:()=>true,isSymbolicLink:()=>false,uid:0,gid:0,mode:0o40755,...change?.parent};};return doctor(file,{platform:'linux',sharedExecutorGid:10001,lstatFn});};
+ assert.equal((await check()).checks.find(x=>x.check==='private-registry').detail.includes('Explicit root-owned'),true);
+ for(const bad of [{file:{uid:10001}},{file:{gid:1}},{file:{mode:0o100660}},{file:{isSymbolicLink:()=>true}},{parent:{mode:0o40775}},{parent:{uid:10001}},{parent:{isSymbolicLink:()=>true}}])assert.equal((await check(bad)).checks.find(x=>x.check==='private-registry').detail.includes('Explicit root-owned'),false);
+ await assert.rejects(doctor(file,{sharedExecutorGid:0}));await assert.rejects(doctor(file,{sharedExecutorGid:'10001'}));
+});
 test('doctor rejects injected registry commands/args/env/tools rather than executing them',async t=>{
  const root=await temporary(t);for(const edit of [r=>{r.modules[0].command='/bin/sh'},r=>{r.modules[0].args.push('--eval','bad')},r=>{r.modules[0].env.NODE_OPTIONS='bad'},r=>{r.modules[0].tools.push({name:'arbitrary',description:'bad'})}]){const r=buildRegistry({version:1},root);edit(r);const file=path.join(root,'bad.json');await writeFile(file,JSON.stringify(r));await assert.rejects(doctor(file),e=>e.code==='INVALID_REGISTRY');}
 });

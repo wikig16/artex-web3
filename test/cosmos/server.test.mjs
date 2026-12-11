@@ -12,7 +12,7 @@ test('real stdio handshake/list/call uses v0.2.0 and bounded safe errors', { tim
     buffer += chunk.toString(); let n;
     while ((n = buffer.indexOf('\n')) >= 0) { const value = JSON.parse(buffer.slice(0, n)); buffer = buffer.slice(n + 1); pending.get(value.id)?.(value); pending.delete(value.id); }
   });
-  t.after(async () => { if (child.exitCode === null) child.kill(); await closed; });
+  t.after(async () => { if (child.exitCode === null) child.kill('SIGKILL'); await closed; });
   const request = (method, params) => { const id = nextId++; return new Promise(resolve => { pending.set(id, resolve); child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); }); };
   const init = await request('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'cosmos-test', version: '1' } });
   assert.equal(init.result.serverInfo.name, 'artex-cosmos'); assert.equal(init.result.serverInfo.version, '0.2.0');
@@ -22,4 +22,8 @@ test('real stdio handshake/list/call uses v0.2.0 and bounded safe errors', { tim
   const bad = await request('tools/call', { name: 'inspect_cosmwasm_contract', arguments: { address: 'DO_NOT_ECHO_THIS_SECRET_INPUT' } });
   assert.equal(bad.result.isError, true); assert.equal(JSON.parse(bad.result.content[0].text).code, 'INVALID_BECH32'); assert.ok(!JSON.stringify(bad).includes('DO_NOT_ECHO'));
   assert.equal(stderr, '');
+  child.kill('SIGTERM');
+  const deadline=setTimeout(()=>child.kill('SIGKILL'),2000);
+  const stopped=await closed;clearTimeout(deadline);
+  if(process.platform!=='win32'){assert.equal(stopped.code,0);assert.equal(stopped.signal,null);}
 });

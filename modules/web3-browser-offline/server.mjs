@@ -42,9 +42,11 @@ function rootPath() {
   if (!lock.isFile() || lock.uid !== process.getuid() || (lock.mode & 0o077) !== 0 || lock.nlink !== 1) throw new Error('invalid lock file');
   return resolved;
 }
-export function argumentsFor(root) {
+export function argumentsFor(root, nodeExecutable = realpathSync(process.execPath)) {
+  if (typeof nodeExecutable !== 'string' || !path.isAbsolute(nodeExecutable) || nodeExecutable.includes('\0')) throw new Error('trusted absolute Node executable required');
   const args = ['-n', path.join(root, '.web3-browser-offline.lock'), '/usr/bin/prlimit', '--cpu=12', '--fsize=10485760', '--nofile=256', '--nproc=4096', '--', '/usr/bin/bwrap', '--unshare-all', '--unshare-user', '--unshare-pid', '--unshare-net', '--new-session', '--die-with-parent', '--clearenv'];
   for (const dir of ['/usr','/bin','/lib','/lib64']) args.push('--ro-bind', dir, dir);
+  args.push('--ro-bind', nodeExecutable, '/usr/bin/node');
   args.push('--ro-bind', root, '/opt/playwright', '--proc','/proc', '--dev','/dev', '--tmpfs','/tmp', '--tmpfs','/home', '--chdir','/tmp', '--setenv','HOME','/tmp', '--setenv','TMPDIR','/tmp', '--setenv','PLAYWRIGHT_BROWSERS_PATH','/opt/playwright/browsers', '--setenv','WEB3_OFFLINE_WORKER','1', '--', '/usr/bin/node','-e',worker);
   return args;
 }

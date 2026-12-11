@@ -61,7 +61,7 @@ export class ModuleServer {
       }
     }} finally {this.close();}
   }
-  close() {if(this.abort.signal.aborted)return;this.abort.abort();this.input.removeListener('end',this.onEnd);this.writer.close();}
+  close() {if(this.abort.signal.aborted)return;this.abort.abort();this.input.removeListener('end',this.onEnd);this.input.destroy();this.writer.close();}
 }
 export async function serve(definition) {
   const server=new ModuleServer(definition);

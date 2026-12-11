@@ -81,7 +81,7 @@ WEB3_BROWSER_ROOT/
   .web3-browser-offline.lock     # regular file, service UID, mode 0600, nlink=1
 ~~~
 
-[server](<../modules/web3-browser-offline/server.mjs>)将该 root 只读绑定到 /opt/playwright；[worker](<../modules/web3-browser-offline/worker.cjs>)固定 require('/opt/playwright/node_modules/playwright')，PLAYWRIGHT_BROWSERS_PATH=/opt/playwright/browsers，固定运行 /usr/bin/node。配置 nodeAbsolute 不会重写这个 sandbox 内路径；该处系统 Node 也须满足当前支持要求。
+[server](<../modules/web3-browser-offline/server.mjs>)将该 root 只读绑定到 /opt/playwright；[worker](<../modules/web3-browser-offline/worker.cjs>)固定 require('/opt/playwright/node_modules/playwright')，PLAYWRIGHT_BROWSERS_PATH=/opt/playwright/browsers。封装器把当前 process.execPath 的 canonical Node 二进制只读绑定到 sandbox 的 /usr/bin/node，避免使用宿主该路径的旧版本；不修改宿主系统 Node。仍须验证该二进制的动态库在现有只读系统挂载中可用。
 
 Playwright 需要 BrowserContext.routeWebSocket（原模块说明的 API 下限为 1.48）；**本部署来源没有固定离线 Playwright 的精确版本**。管理员应选择/审核一个精确版本，锁定完整 npm 依赖和 matching Chromium，独立进行原生 Linux 集成验收。>=1.48 只是 API 下限，不是所有后续版本都测试通过，也不是可复现安装 pin。[官方浏览器说明](<https://playwright.dev/docs/browsers>)明确各 Playwright 版本需要匹配的 browser builds。
 

@@ -15,7 +15,7 @@
     "failClosed": true
   },
   "node": {
-    "rootMinimum": ">=24",
+    "rootMinimum": "^24.0.0 || ^26.0.0",
     "supportedMajors": [
       24,
       26
@@ -32,7 +32,11 @@
     "web3_flow",
     "web3_state_fixture",
     "web3_fixture_bridge",
-    "web3_rpc_compare"
+    "web3_rpc_compare",
+    "web3_solana",
+    "web3_tron",
+    "web3_cosmos",
+    "web3_node_review"
   ],
   "native": {
     "configRootField": "toolchainRoot",

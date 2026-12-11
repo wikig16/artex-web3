@@ -471,7 +471,7 @@ Offline comparison of two caller-supplied observations; no chain authenticity is
 
 **限制：** 仅html≤200000 UTF-8 bytes；协议行≤300000字节、pending≤16；text≤16000 UTF-16、title≤512、访问≤10000文本节点、worker输出≤100000 bytes。Chromium启动8秒/setContent5秒、外层watchdog15秒、cleanup5秒仍持lease至close；CPU12秒/FSIZE10 MiB/NOFILE256/NPROC4096。HTML脚本会执行；routing/SW/WebSocket拦截是纵深防御，Linux网络namespace才是边界；不加--no-sandbox。
 
-**依赖 / env：** Linux；独立可信绝对WEB3_BROWSER_ROOT，内含node_modules/playwright、匹配browsers/和owned0600/nlink1普通锁.web3-browser-offline.lock。Playwright需routeWebSocket（1.48引入），部署者锁定兼容版本；固定/usr/bin/{node,flock,prlimit,bwrap}、Chromium系统依赖及嵌套user namespace。root只读映射到/opt/playwright，不放secret；不下载或fallback。
+**依赖 / env：** Linux；独立可信绝对WEB3_BROWSER_ROOT，内含node_modules/playwright、匹配browsers/和owned0600/nlink1普通锁.web3-browser-offline.lock。Playwright需routeWebSocket（1.48引入），部署者锁定兼容版本；当前Node二进制只读映射为sandbox的/usr/bin/node，固定/usr/bin/{flock,prlimit,bwrap}、Chromium系统依赖及嵌套user namespace。root只读映射到/opt/playwright，不放secret；不下载或fallback。
 
 #### render_html
 

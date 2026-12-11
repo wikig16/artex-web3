@@ -12,7 +12,9 @@ test('only predefined flat paths and bounded contents are accepted', () => {
 test('sandbox construction retains fixed offline command and isolation', () => {
   const args = sandboxArgs(validateInput(good()), '/trusted/forge', '/trusted/solc');
   for (const v of ['--unshare-all', '--clearenv', '--die-with-parent', '--tmpfs', '--cap-drop']) assert.ok(args.includes(v));
-  assert.deepEqual(args.slice(-6), ['--', '/tools/forge', 'test', '--offline', '--use', '/tools/solc']);
+  assert.deepEqual(args.slice(-8), ['--', '/tools/forge', 'test', '--threads', '1', '--offline', '--use', '/tools/solc']);
+  assert.equal(args[args.indexOf('RAYON_NUM_THREADS')+1],'1');
+  assert.equal(args[args.indexOf('TOKIO_WORKER_THREADS')+1],'1');
   assert.equal(args.includes('--size'), false);
   assert.deepEqual(args.slice(args.indexOf('--tmpfs'), args.indexOf('--tmpfs') + 2), ['--tmpfs', '/tmp']);
   const mounts = [];

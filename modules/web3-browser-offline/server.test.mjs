@@ -13,7 +13,7 @@ test('input only accepts bounded html', () => {
   assert.equal(validate({html:1}),false);
 });
 test('fixed command enforces namespace and mounts without shell', () => {
-  const args = argumentsFor('/trusted/root', 42);
+  const args = argumentsFor('/trusted/root', '/trusted/node26');
   for (const flag of ['--unshare-net','--unshare-user','--unshare-pid','--die-with-parent','--clearenv','--tmpfs']) assert.ok(args.includes(flag));
   assert.equal(args[0],'-n');
   assert.ok(args.includes('--nproc=4096'));
@@ -21,6 +21,8 @@ test('fixed command enforces namespace and mounts without shell', () => {
   assert.equal(args[args.indexOf('--ro-bind')+1],'/usr');
   assert.ok(args.includes('/trusted/root'));
   assert.ok(!args.includes('--no-sandbox'));
+  const binding=args.indexOf('/trusted/node26');assert.ok(binding>0);assert.equal(args[binding-1],'--ro-bind');assert.equal(args[binding+1],'/usr/bin/node');
+  assert.throws(()=>argumentsFor('/trusted/root','relative-node'));
 });
 test('stdio protocol and invalid parameters', async () => {
   const p = spawn(process.execPath,['server.mjs'],{cwd:new URL('.',import.meta.url),stdio:['pipe','pipe','pipe']});

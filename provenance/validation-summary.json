@@ -87,5 +87,37 @@
     "Offline source/config reviews are heuristics, not complete AST/dataflow audits or confirmed vulnerability findings.",
     "158 research requirements are not claimed complete.",
     "No current-release native Linux/live host support certification is implied by mock and Windows tests."
-  ]
+  ],
+  "laterNativeAcceptance": {
+    "date": "2026-12-11",
+    "platform": "native Ubuntu22.04 x86_64",
+    "node": "v26.15.0",
+    "artex": "0.7.1-cachefix1",
+    "database": "dedicated PostgreSQL14",
+    "install": "actual management API passed",
+    "ownedUpgrade": "passed",
+    "liveUninstall": "not performed on delivered service",
+    "restartAndControllerLogin": "passed",
+    "modules": 28,
+    "backendTools": 86,
+    "skills": 7,
+    "executorUID": 10001,
+    "nativeControls": "Slither single/project, Foundry positive/negative, Medusa true/false exercised, offline script DOM marker, online blank page lifecycle all passed",
+    "linuxRegression": {
+      "tests": 357,
+      "pass": 356,
+      "fail": 0,
+      "skip": 1
+    },
+    "modelLimitations": [
+      "Preserved default official OpenCode API returns weekly usage exhausted; no paid balance enabled.",
+      "Preserved secondary models depend on unavailable old LAN gateway."
+    ],
+    "scope": {
+      "businessAudits": false,
+      "liveRpcProbes": false,
+      "docker": false,
+      "wsl": false
+    }
+  }
 }

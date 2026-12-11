@@ -2,7 +2,19 @@
 
 Release: **0.2.0**, checked 2026-12-11 (Asia/Shanghai), native Windows Node **v24.21.0**. This record separates implementation, mock integration, distribution checks and live-host validation. It is not a security certificate or a claim that the 158-item research plan has been implemented.
 
-## Current release / 本版实际结果
+## Later native-host acceptance / 本次真实宿主验收
+
+On 2026-12-11, an operator-authorized native Ubuntu22.04 x86_64 host was deployed using Node26.15.0, a dedicated PostgreSQL14 cluster and ARTEX0.7.1-cachefix1. Actual management-API install and owned configuration upgrade passed; after service restart, ordinary login, readiness and three cached gateway tools passed from the separate Windows controller. Seven skills remain additive to Worker/Pentest; model selections were retained, no historical task/chat data copied. Live uninstall was not performed on the delivered service.
+
+- The installed full registry contains28 logical modules/86 tools. Public RPC endpoints were configured, not probed against external business targets.
+- UID10001 actually executed single-file/project Slither, positive/negative Foundry controls, exercised true/false Medusa properties, an offline inline-script DOM marker and online blank-page navigation/snapshot/close. Versions: Slither0.11.6, solc0.8.30, Foundry1.10.1, Medusa1.5.1, Playwright MCP0.0.83 and matching Chromium. Isolation and Chromium sandbox remained enabled.
+- Target Linux full regression: **357 tests /356 pass /0 fail /1 platform skip**. The root-owned installed source remained read-only; tests ran in a separate executor-owned copy. A previous test run against the protected installation correctly failed write access and was stopped; a later run exposed a SIGTERM stdin-lifetime bug that was fixed before the final passing run.
+- Portability fixes bind the selected Node executable inside the offline browser sandbox, bound Foundry to one worker, support explicit root-owned0640 executor-group registry diagnostics and destroy module stdin during shutdown. Foundry also used an administrator-controlled CPU-affinity/prlimit wrapper on this host, retaining original resource limits.
+- Controlled service restart and systemd enabled state passed; the whole machine was not rebooted. Registry was executor-readable/nonwritable, backend keys executor-unreadable; ARTEX reported isolated.
+- Model availability is a separate limitation: the preserved default OpenCode profile reached its official API but returned weekly allowance exhausted(429). Paid balance was not enabled; no default was substituted. The other retained profiles depend on an old LAN gateway that was not listening; temporary network validation changes were removed.
+- No business audit task, target scan, transaction signing/broadcast, Docker or WSL was used. This is deployment acceptance, not comprehensive security certification.
+
+## Initial source-release checks / 首次源码发布结果
 
 | Check | Actual result | Scope |
 | --- | --- | --- |
@@ -36,7 +48,7 @@ Two real distribution checks found and corrected issues before release:
 
 - The management API payloads and independent scaffolding fixture were checked against the inspected ARTEX source baseline: `6479ed70f339057118e32b93df238850eed658b7` (with the separately maintained host compatibility changes described in [host patches](HOST-PATCHES.md)).
 - The installer uses existing normal management APIs and ordinary operator-supplied credentials. It neither writes PostgreSQL directly nor reads host signing keys to manufacture authentication tokens.
-- **A real native Linux ARTEX v0.2 addon installation, upgrade and uninstall has not been run in this release session.** The credential vault needed for the separate isolated test host was locked. No approval or sandbox restriction was bypassed.
+- At the initial source release, real native Linux host validation was not run because the credential vault was locked. The later authorized install/upgrade acceptance is recorded above; live uninstall remains untested on the delivered service. No authentication or sandbox restriction was bypassed.
 - Native Linux validation recorded for [v0.1.0](VALIDATION-v0.1.0.md) is historical only; it does not count as validation of the new v0.2 runtime, modules or installer.
 - The current release passed independent API mocks and actual unpacked-source tests. Operators must still use the installation plan, inspect drift/conflicts, confirm it explicitly and verify discovery/readback on their own compatible host. `doctor` reports live-host verification as not performed, not pass.
 - Old nonempty or masked MCP env remains a conflict/manual-migration case. Reused resources are not claimed as installer-owned; upgrade cannot overwrite them, and uninstall preserves unrelated resources/bindings or modified state.
